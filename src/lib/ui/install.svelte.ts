@@ -1,7 +1,8 @@
 // Installing the app, so it opens like any other app, offline too. Chrome and Edge (on
 // Android and computers) have their own install prompt, opened from a button here. Browsers
 // without one get the steps instead. Nothing shows once the app runs installed, or in
-// browsers that can't install it (Firefox on a computer).
+// browsers that can't install it (Firefox on a computer). A browser tab on a device that
+// already has the app says so instead, where the browser can tell (Chrome and Edge).
 
 /** Chrome's install prompt, kept from its beforeinstallprompt event until a click opens it */
 interface InstallPromptEvent extends Event {
@@ -12,7 +13,8 @@ interface InstallPromptEvent extends Event {
 /** How this browser installs the app: its prompt, steps for its menus, or not at all. */
 export type InstallWay = 'prompt' | 'ios' | 'mac-safari' | 'android' | null;
 
-export const install = $state({ way: null as InstallWay });
+/** `installed`: this is a browser tab, and the app is already installed on the device. */
+export const install = $state({ way: null as InstallWay, installed: false });
 
 let prompt: InstallPromptEvent | null = null;
 
@@ -54,10 +56,25 @@ export function watchInstall() {
     prompt = e as InstallPromptEvent;
     install.way = 'prompt';
   });
-  addEventListener('appinstalled', () => {
-    prompt = null;
-    install.way = null;
-  });
+  addEventListener('appinstalled', markInstalled);
+  void checkInstalled();
+}
+
+function markInstalled() {
+  prompt = null;
+  install.way = null;
+  install.installed = true;
+}
+
+/** Asks the browser whether the app from this site's manifest (its related_applications) is installed. */
+async function checkInstalled() {
+  const ask = (navigator as { getInstalledRelatedApps?: () => Promise<unknown[]> }).getInstalledRelatedApps;
+  if (!ask) return;
+  try {
+    if ((await ask.call(navigator)).length > 0) markInstalled();
+  } catch {
+    // Not allowed here (in a frame, say): the steps stay
+  }
 }
 
 /** Opens the browser's install prompt. From a click: the browser allows it only then. */

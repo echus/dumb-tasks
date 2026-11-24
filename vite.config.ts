@@ -73,6 +73,8 @@ export default defineConfig(({ mode }) => ({
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
           { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
+        // Lets a browser tab ask if the app is already installed (getInstalledRelatedApps)
+        related_applications: [{ platform: 'webapp', url: 'https://dumbtasks.app/manifest.webmanifest' }],
         // Shown in Chrome's install dialog (made by scripts/make-preview-image.js)
         screenshots: [
           { src: 'screenshots/wide.png', sizes: '2560x1600', type: 'image/png', form_factor: 'wide' },
