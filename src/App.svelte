@@ -1,36 +1,40 @@
 <script lang="ts">
-  import { liveQuery } from 'dexie';
+  import { fade, slide } from 'svelte/transition';
   import BucketList from './components/BucketList.svelte';
   import BucketName from './components/BucketName.svelte';
   import DoneDays from './components/DoneDays.svelte';
   import Icon from './components/Icon.svelte';
   import HistoryButtons from './components/HistoryButtons.svelte';
   import InstallPill from './components/InstallPill.svelte';
+  import Outdated from './components/Outdated.svelte';
   import PageFooter from './components/PageFooter.svelte';
   import SyncMenu from './components/SyncMenu.svelte';
   import ThemeToggle from './components/ThemeToggle.svelte';
-  import { db } from '$lib/db';
+  import Unreadable from './components/Unreadable.svelte';
   import { sync } from '$lib/sync/sync.svelte';
   import { isDemoTask } from '$lib/tasks/demo-tasks';
+  import { stored } from '$lib/tasks/stored.svelte';
   import { byCompletion, byPosition, doneToday, isActive } from '$lib/tasks/tasks';
   import { BUCKETS, type Bucket, type Task } from '$lib/types';
   import { clock, drag } from '$lib/ui/state.svelte';
   import { closeDoneView, doneView, openDoneView } from '$lib/ui/done-view.svelte';
   import * as ui from '$lib/ui/icons';
 
-  // Re-runs whenever the tasks table changes, from any tab.
-  const tasks = liveQuery(() => db.tasks.toArray());
+  // Undefined until the first read (see main.ts): the lists say "Loading tasks" till then
+  const tasks = $derived(stored.tasks);
+  // The database can't be used: only the header shows, over a message
+  const stopped = $derived(Boolean(stored.error) || stored.outdated);
 
   const grouped = $derived.by(() => {
     const out = Object.fromEntries(BUCKETS.map((b) => [b, [] as Task[]])) as Record<Bucket, Task[]>;
-    for (const t of ($tasks ?? []).filter(isActive)) out[t.bucket].push(t);
+    for (const t of (tasks ?? []).filter(isActive)) out[t.bucket].push(t);
     for (const b of BUCKETS) out[b].sort(byPosition);
     return out;
   });
 
   const done = $derived.by(() => {
     const out = Object.fromEntries(BUCKETS.map((b) => [b, [] as Task[]])) as Record<Bucket, Task[]>;
-    for (const t of ($tasks ?? []).filter((t) => doneToday(t, clock.now))) out[t.bucket].push(t);
+    for (const t of (tasks ?? []).filter((t) => doneToday(t, clock.now))) out[t.bucket].push(t);
     for (const b of BUCKETS) out[b].sort(byCompletion);
     return out;
   });
@@ -38,9 +42,12 @@
   // Only the demo tasks, or nothing at all (a first visit, or everything done before today):
   // say what the app is. Waits for the first read so it doesn't flash up before the tasks load.
   const showIntro = $derived(
-    $tasks !== undefined &&
-      $tasks.filter((t) => isActive(t) || doneToday(t, clock.now)).every(isDemoTask),
+    tasks !== undefined &&
+      tasks.filter((t) => isActive(t) || doneToday(t, clock.now)).every(isDemoTask),
   );
+
+  // How long the intro takes to open up. At once for people who ask for less motion
+  const REVEAL = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300;
 
   // Which bucket shows when they're tabs (below desktop width). Kept for this session only,
   // so a refresh stays put but a fresh visit opens on today.
@@ -68,11 +75,13 @@
 
 <header>
   <h1>
-    <!-- Back to the lists from anywhere, as on most sites -->
+    <!-- Back to the lists from anywhere, as on most sites. Over a message that the database
+         can't be used it's a real link, which loads the app again -->
     <a
       class="home"
       href="./"
       onclick={(e) => {
+        if (stopped) return;
         e.preventDefault();
         closeDoneView();
       }}
@@ -83,31 +92,47 @@
     >
   </h1>
   <div class="header-actions">
-    <HistoryButtons />
-    <button
-      class="done-days"
-      aria-label="Done tasks"
-      title="Done tasks"
-      aria-pressed={doneView.open}
-      onclick={() => (doneView.open ? closeDoneView() : openDoneView())}
-    >
-      <Icon svg={ui.doneDays} size={18} />
-    </button>
-    <SyncMenu />
+    {#if !stopped}
+      <!-- Not to be used until the tasks are here -->
+      <span class="needs-tasks" inert={tasks === undefined}>
+        <HistoryButtons />
+        <button
+          class="done-days"
+          aria-label="Done tasks"
+          title="Done tasks"
+          aria-pressed={doneView.open}
+          onclick={() => (doneView.open ? closeDoneView() : openDoneView())}
+        >
+          <Icon svg={ui.doneDays} size={18} />
+        </button>
+        <SyncMenu />
+      </span>
+    {/if}
     <ThemeToggle />
   </div>
 </header>
 
-{#if doneView.open}
-  <DoneDays tasks={$tasks ?? []} />
+{#if stored.outdated}
+  <Outdated />
+{:else if stored.error}
+  <!-- Not empty lists, which would look as if the tasks were gone -->
+  <Unreadable error={stored.error} />
+{:else if doneView.open}
+  <DoneDays tasks={tasks ?? []} />
 {:else}
   {#if showIntro}
-    <p class="intro">
-      Dumb Tasks is a simple local-first task list. Tasks stay on your device, or sync through
-      {sync.driveAvailable ? 'Google Drive or ' : ''}your WebDAV server.
-    </p>
-    <!-- How to install it, while the app is new: afterwards it's in the sync menu -->
-    <InstallPill />
+    <!-- It comes once the tasks are read, which can be late: it opens up and fades in, moving
+         the lists down, so they don't jump -->
+    <div class="intro" in:slide={{ duration: REVEAL }}>
+      <div in:fade={{ duration: REVEAL }}>
+        <p>
+          Dumb Tasks is a simple local-first task list. Tasks stay on your device, or sync through
+          {sync.driveAvailable ? 'Google Drive or ' : ''}your WebDAV server.
+        </p>
+        <!-- How to install it, while the app is new: afterwards it's in the sync menu -->
+        <InstallPill />
+      </div>
+    </div>
   {/if}
 
   <div class="bar" bind:clientHeight={barHeight}>
@@ -129,7 +154,14 @@
 
   <main style:--sticky-top="{barHeight}px">
     {#each BUCKETS as bucket (bucket)}
-      <BucketList {bucket} active={activeTab === bucket} tasks={grouped[bucket]} done={done[bucket]} />
+      <BucketList
+        {bucket}
+        active={activeTab === bucket}
+        loading={tasks === undefined}
+        retrying={stored.retrying}
+        tasks={grouped[bucket]}
+        done={done[bucket]}
+      />
     {/each}
   </main>
 {/if}
@@ -164,6 +196,11 @@
     position: relative;
     display: flex;
     gap: 4px;
+  }
+
+  /* Its buttons sit in the row like the theme toggle beside them */
+  .needs-tasks {
+    display: contents;
   }
 
   /* Like the other header buttons (HistoryButtons, ThemeToggle) */
@@ -201,7 +238,7 @@
     stroke-width: 2;
   }
 
-  .intro {
+  .intro p {
     margin: 4px 0 8px;
     color: var(--muted);
   }

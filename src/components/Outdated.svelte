@@ -6,6 +6,7 @@
 
 <style>
   main {
+    flex: 1;
     padding: 24px 0;
   }
 

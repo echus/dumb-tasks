@@ -95,6 +95,8 @@ src/lib/startup.ts   persistent storage request
 - `tasks` table - syncs
 - `settings` table - does not sync. Holds device settings such as the sync account
 - Persistent storage is requested on first run - Android can clear the data otherwise
+- The lists show "Loading tasks..." until the first read and "Trying again..." after a failed try
+- A database that fails to open or does not answer is opened again. If it still fails a message with a Reload button shows in place of the lists - empty lists would look like lost tasks
 
 ### Task fields
 

@@ -6,14 +6,18 @@
   import { BUCKET_LABELS, type Bucket } from '$lib/types';
 
   // A row at the top of every list, like a task still to be written. Only Today's takes
-  // focus on open, so one tap captures a thought.
-  let { bucket, autofocus = false }: { bucket: Bucket; autofocus?: boolean } = $props();
+  // focus on open, so one tap captures a thought. Not to type in while the tasks load.
+  let {
+    bucket,
+    autofocus = false,
+    disabled = false,
+  }: { bucket: Bucket; autofocus?: boolean; disabled?: boolean } = $props();
 
   let text = $state('');
   let input: HTMLInputElement;
 
   $effect(() => {
-    if (autofocus) input.focus();
+    if (autofocus && !disabled) input.focus();
   });
 
   async function submit(e: SubmitEvent) {
@@ -36,6 +40,7 @@
     aria-label="New task in {BUCKET_LABELS[bucket]}"
     autocomplete="off"
     enterkeyhint="done"
+    {disabled}
   />
   {#if text.trim()}
     <!-- The Enter key's arrow, saying how to add it; also a button for touch screens -->

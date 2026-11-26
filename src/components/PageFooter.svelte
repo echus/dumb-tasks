@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import { lastFault } from '$lib/db';
   import { sync } from '$lib/sync/sync.svelte';
   import * as ui from '$lib/ui/icons';
 
@@ -11,6 +12,9 @@
   const VERSION = `version ${__COMMIT__}${import.meta.env.DEV ? ' (dev)' : ''}`;
   // Only of use when checking a device has updated, so behind a small icon
   let showVersion = $state(false);
+  // The last time the browser failed to open the database, if ever (see noteFault). Read when
+  // the version opens: a failure can come after the page did
+  const fault = $derived(showVersion ? lastFault() : null);
 </script>
 
 <footer>
@@ -32,6 +36,7 @@
     >
     {#if showVersion}{VERSION}{/if}
   </span>
+  {#if fault}<span class="fault">last database fault: {fault}</span>{/if}
 </footer>
 
 <style>
@@ -45,6 +50,13 @@
     color: var(--muted);
     font-size: 0.8em;
     white-space: nowrap;
+  }
+
+  .fault {
+    flex-basis: 100%;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .links {

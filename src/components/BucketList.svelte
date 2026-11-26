@@ -12,11 +12,13 @@
   interface Props {
     bucket: Bucket;
     active: boolean; // the selected tab, when buckets are shown as tabs
+    loading: boolean; // the tasks aren't read yet
+    retrying: boolean; // and reading them failed once: it goes on, so say it's still at it
     tasks: Task[];
     done: Task[]; // done today, newest first
   }
 
-  let { bucket, active, tasks, done }: Props = $props();
+  let { bucket, active, loading, retrying, tasks, done }: Props = $props();
 </script>
 
 <section
@@ -30,7 +32,10 @@
     <!-- Scrolls on desktop, under the list's edge (.list::before) so that stays put -->
     <div class="scroll">
       <!-- New tasks land at the top of a list, so the row to write one sits there -->
-      <AddTask {bucket} autofocus={bucket === 'today'} />
+      <AddTask {bucket} autofocus={bucket === 'today'} disabled={loading} />
+      {#if loading}
+        <p class="loading"><span class="spinner" aria-hidden="true"></span>{retrying ? 'Trying again...' : 'Loading tasks...'}</p>
+      {/if}
       <ul>
         {#each tasks as task, i (task.id)}
           <TaskRow {task} first={i === 0} last={i === tasks.length - 1} />
@@ -131,6 +136,40 @@
       overflow-y: auto;
       overscroll-behavior: contain;
       scrollbar-width: thin;
+    }
+  }
+
+  /* In line with the add row: the spinner under its circle, the words under its text */
+  .loading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 12px;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+
+  /* A ring with one end open, turning */
+  .spinner {
+    width: 14px;
+    height: 14px;
+    margin: 0 7px; /* centred under the add row's 28px circle */
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: turn 800ms linear infinite;
+  }
+
+  @keyframes turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spinner {
+      animation-duration: 3s;
     }
   }
 
