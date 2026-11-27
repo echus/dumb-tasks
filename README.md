@@ -38,7 +38,7 @@ NOTE: Browsers can install the app and use it offline only on https or on localh
 
 ### Show the version
 
-To show the commit in the sync menu, build with this command:
+To show the commit in the page footer, build with this command:
 
 ```bash
 COMMIT_SHA=$(git rev-parse --short HEAD) docker compose up -d --build
