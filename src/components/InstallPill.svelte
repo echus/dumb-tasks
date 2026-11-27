@@ -6,12 +6,12 @@
 
   // "Install app" in a pill under the intro, the same in every browser so the intro stays
   // short. It opens the browser's install prompt where there is one; elsewhere it opens the
-  // sync menu at the install steps, which also shows where to find them later.
+  // app menu at the install steps, which also shows where to find them later.
 
   function onclick(e: MouseEvent) {
     if (install.way === 'prompt') return promptInstall();
     e.stopPropagation(); // else this click, reaching the window, would close the menu again
-    menu.open = true;
+    menu.open = 'app';
     menu.highlight = 'install';
   }
 </script>

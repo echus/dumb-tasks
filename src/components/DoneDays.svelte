@@ -84,7 +84,7 @@
   });
 
   function onkeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape' && !(e.target as HTMLElement).closest('input, [popover]')) closeDoneView();
+    if (e.key === 'Escape' && !(e.target as HTMLElement).closest('input, [popover], [role=dialog]')) closeDoneView();
   }
 </script>
 

@@ -229,6 +229,89 @@ input:focus-visible {
   outline-offset: 1px;
 }
 
+/* The header's panels (SyncMenu, AppMenu). Placed against the header's button row (see App),
+   so the right edge lines up with the header's, not with the button's */
+.menu-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 5;
+  width: min(300px, calc(100vw - 2 * var(--gutter)));
+  margin-top: 4px;
+  border-radius: var(--radius);
+  /* Halfway between the page and the lists, so it doesn't read as another list */
+  background: color-mix(in srgb, var(--bg), var(--surface));
+  /* The same faint edge as the lists, and a small, fairly tight shadow */
+  box-shadow:
+    inset 0 0 0 1px var(--glow-ring),
+    0 1px 4px rgb(0 0 0 / 0.1);
+}
+
+.menu-panel section {
+  padding: 14px 16px;
+}
+
+.menu-panel > * + * {
+  border-top: 1px solid var(--glow-ring);
+}
+
+/* Icon and name laid out like the bucket names (BucketName) */
+.menu-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-family: var(--font-title);
+  font-variation-settings: var(--title-opsz);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-transform: lowercase;
+}
+
+.menu-panel h2 .icon {
+  display: inline-grid;
+  color: var(--muted);
+  transform: translateY(0.05em);
+}
+
+.menu-panel p {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.menu-panel p a {
+  color: inherit;
+}
+
+.menu-panel .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Outlined: a solid ink button would outweigh everything else in the app */
+.menu-panel .action {
+  padding: 6px 12px;
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text);
+  font-size: 0.9em;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.menu-panel .action:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.menu-panel .action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* Dragging a task: a copy of its row follows the pointer (see drag-and-drop.ts) */
 .drag-preview {
   position: fixed;

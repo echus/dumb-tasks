@@ -1,14 +1,13 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import InstallSection from './sync-menu/InstallSection.svelte';
   import SyncSection from './sync-menu/SyncSection.svelte';
   import { loadGoogle } from '$lib/sync/google-auth';
   import { sync } from '$lib/sync/sync.svelte';
   import * as ui from '$lib/ui/icons';
   import { menu as shared } from '$lib/ui/state.svelte';
 
-  // The sync and backup menu: a button in the header, and a panel with a section for sync
-  // and backup, one for installing the app (sync-menu/) and one for donations
+  // The sync and backup menu: a button in the header that shows how sync is going, and a
+  // panel to set it up (sync-menu/). The rest of the app's settings are in AppMenu.
 
   let menu: HTMLElement;
 
@@ -19,22 +18,24 @@
     !connected ? 'Sync and backup' : attention ? 'Sync needs attention' : `Synced with ${service}`,
   );
 
+  const open = $derived(shared.open === 'sync');
+
   // Google's script has to be loaded before the click that opens its popup.
   $effect(() => {
-    if (shared.open && sync.driveAvailable && sync.service !== 'webdav') loadGoogle().catch(() => {});
+    if (open && sync.driveAvailable && sync.service !== 'webdav') loadGoogle().catch(() => {});
   });
 
   function toggle() {
-    shared.open = !shared.open;
+    shared.open = open ? null : 'sync';
   }
 
   function onwindowclick(e: MouseEvent) {
     // The path as clicked: a button that swaps itself out (Connect WebDAV) has left the menu by now
-    if (shared.open && !e.composedPath().includes(menu)) shared.open = false;
+    if (open && !e.composedPath().includes(menu)) shared.open = null;
   }
 
   function onkeydown(e: KeyboardEvent) {
-    if (shared.open && e.key === 'Escape') shared.open = false;
+    if (open && e.key === 'Escape') shared.open = null;
   }
 </script>
 
@@ -47,33 +48,20 @@
     class:attention
     aria-label={label}
     title={label}
-    aria-expanded={shared.open}
+    aria-expanded={open}
     onclick={toggle}
   >
     <Icon svg={ui.sync} size={18} />
   </button>
 
-  {#if shared.open}
-    <div class="panel" role="dialog" aria-label="Sync, backup and install">
+  {#if open}
+    <div class="panel menu-panel" role="dialog" aria-label="Sync and backup">
       <SyncSection />
-      <InstallSection />
-      <!-- Self-hosted builds (no Drive): donations go through GitHub, as the README says -->
-      {#if sync.driveAvailable}
-        <section>
-          <h2><span class="icon"><Icon svg={ui.heart} size={14} /></span>Like this app?</h2>
-          <a class="action donate" href="https://ko-fi.com/echus" target="_blank" rel="noopener" title="Donate on Ko-fi">
-            Buy me a nap 😴
-          </a>
-        </section>
-      {/if}
     </div>
   {/if}
 </div>
 
 <style>
-  /* No position here: the panel is placed against the header's button row (see App), so
-     its right edge lines up with the header's, not with this button's */
-
   .icon-button {
     display: grid;
     place-items: center;
@@ -121,55 +109,7 @@
     background: var(--due-soon);
   }
 
-  .panel {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    z-index: 5;
-    width: min(300px, calc(100vw - 2 * var(--gutter)));
-    margin-top: 4px;
-    border-radius: var(--radius);
-    /* Halfway between the page and the lists, so it doesn't read as another list */
-    background: color-mix(in srgb, var(--bg), var(--surface));
-    /* The same faint edge as the lists, and a small, fairly tight shadow */
-    box-shadow:
-      inset 0 0 0 1px var(--glow-ring),
-      0 1px 4px rgb(0 0 0 / 0.1);
-  }
-
-  /* The sections (sync-menu/) share these, so they are kept here, for the whole panel */
-  .panel :global(section) {
-    padding: 14px 16px;
-  }
-
-  .panel :global(section + section) {
-    border-top: 1px solid var(--glow-ring);
-  }
-
-  /* Icon and name laid out like the bucket names (BucketName) */
-  .panel :global(h2) {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0 0 8px;
-    font-family: var(--font-title);
-    font-variation-settings: var(--title-opsz);
-    font-size: 0.95rem;
-    font-weight: 700;
-    text-transform: lowercase;
-  }
-
-  .panel :global(h2 .icon) {
-    display: inline-grid;
-    color: var(--muted);
-    transform: translateY(0.05em);
-  }
-
-  .panel :global(p) {
-    margin: 0 0 10px;
-    color: var(--muted);
-    font-size: 0.9em;
-  }
+  /* The panel's own look is in app.css (.menu-panel), shared with AppMenu */
 
   .panel :global(.account) {
     color: var(--text);
@@ -203,10 +143,6 @@
     box-shadow: inset 0 0 0 1px var(--accent);
   }
 
-  .panel :global(p a) {
-    color: inherit;
-  }
-
   .panel :global(.nowrap) {
     white-space: nowrap;
   }
@@ -218,39 +154,5 @@
 
   .panel :global(.error) {
     color: var(--due-soon-ink);
-  }
-
-  .panel :global(.actions) {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  /* Outlined: a solid ink button would outweigh everything else in the app */
-  .panel :global(.action) {
-    padding: 6px 12px;
-    border: none;
-    border-radius: var(--radius);
-    background: none;
-    box-shadow: inset 0 0 0 1px var(--border-strong);
-    color: var(--text);
-    font-size: 0.9em;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .panel :global(.action:hover:not(:disabled)) {
-    box-shadow: inset 0 0 0 1px var(--accent);
-  }
-
-  .panel :global(.action:disabled) {
-    opacity: 0.5;
-    cursor: default;
-  }
-
-  /* A link that looks like the buttons (.action) */
-  .donate {
-    display: inline-block;
-    text-decoration: none;
   }
 </style>

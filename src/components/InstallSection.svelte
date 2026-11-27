@@ -1,11 +1,11 @@
 <script lang="ts">
-  import Icon from '../Icon.svelte';
+  import Icon from './Icon.svelte';
   import { install, promptInstall, STEPS } from '$lib/ui/install.svelte';
   import * as ui from '$lib/ui/icons';
   import { menu } from '$lib/ui/state.svelte';
 
   // Install the app, so it opens like any other app: shown until it runs installed. A browser
-  // tab on a device that already has the app says so. The install pill opens the menu here,
+  // tab on a device that already has the app says so. The install pill opens the app menu here,
   // highlighted for a moment so the eye finds it.
 
   let section = $state<HTMLElement>();

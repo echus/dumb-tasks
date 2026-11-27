@@ -293,6 +293,21 @@ wrong icon is worse than none.
 - Plain orange and red are not used - they look dull beside the rest
 - Hues an emoji would disappear on are not used
 
+## Header
+
+```
+src/components/UndoButton.svelte   undo, and the keyboard shortcuts for undo and redo
+src/components/SyncMenu.svelte     sync status and the sync and backup panel
+src/components/AppMenu.svelte      redo, done history, theme, install app and donate
+```
+
+The same on phones and computers - only undo and sync stay in view and the rest is in the app
+menu.
+
+- Undo - deleting or ticking off a task is one tap and does not ask first
+- Sync - its icon shows when sync runs and when it needs attention
+- One panel open at a time
+
 ## Done tasks
 
 ```
@@ -321,7 +336,7 @@ src/lib/ui/done-view.svelte.ts  opens and closes the done history at #done
 ### Done history
 
 - One view for every list - which list a task was in stops mattering once the day is over
-- Opens from the header and from "see history" on the "done today" line
+- Opens from the app menu and from "see history" on the "done today" line
 - Has its own address, so the system back button steps back through it and does not leave
   the app
 
@@ -393,7 +408,7 @@ src/lib/startup.ts             Android share target
 | --- | --- |
 | Chrome and Edge | Opens the install prompt |
 | Firefox on a computer | No pill - it cannot install web apps |
-| Others | Opens the sync menu at the install steps |
+| Others | Opens the app menu at the install steps |
 
 On Android the installed app is a share target for text from other apps.
 

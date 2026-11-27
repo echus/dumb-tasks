@@ -1,6 +1,12 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 // The task list in a real browser: the build works, and IndexedDB keeps the tasks.
+
+/** The done history, from the header's app menu. */
+async function openDoneTasks(page: Page) {
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('button', { name: 'Done history', exact: true }).click();
+}
 
 test('keeps a task through a reload, and moves it to the done rows once done', async ({ page }) => {
   await page.goto('/');
@@ -25,6 +31,41 @@ test('keeps a task through a reload, and moves it to the done rows once done', a
   await undo.click();
   await expect(task).toBeVisible();
   await expect(undo).toBeHidden();
+});
+
+test('undoes from the header and redoes from the app menu', async ({ page }) => {
+  await page.goto('/');
+  const newTask = page.getByLabel('New task in Today');
+  await newTask.fill('Water the basil');
+  await newTask.press('Enter');
+  const task = page.getByRole('button', { name: 'Edit Water the basil' });
+  await expect(task).toBeVisible();
+
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(task).toBeHidden();
+
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  const panel = page.getByRole('dialog', { name: 'More' });
+  await more.click();
+  await page.getByRole('button', { name: 'Redo' }).click();
+  await expect(task).toBeVisible();
+  await expect(panel).toBeHidden(); // a click on a row closes the menu
+
+  // The theme switch keeps it open; a click outside or Escape closes it
+  await more.click();
+  await page.getByRole('button', { name: /^(Dark|Light) mode$/ }).click();
+  await expect(panel).toBeVisible();
+  await page.mouse.click(2, 400); // the page's edge, by the lists
+  await expect(panel).toBeHidden();
+  await more.click();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+
+  // One panel at a time
+  await more.click();
+  await page.getByRole('button', { name: 'Sync and backup' }).click();
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole('dialog', { name: 'Sync and backup' })).toBeVisible();
 });
 
 test('deletes a done task', async ({ page }) => {
@@ -72,7 +113,7 @@ test('shows done tasks by day, and closes with the back button', async ({ page }
   await page.getByRole('listitem').filter({ hasText: 'Water the basil' }).getByRole('button', { name: 'Mark done' }).click();
   await expect(page.getByRole('button', { name: '1 done today' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Done tasks', exact: true }).click();
+  await openDoneTasks(page);
   await expect(page).toHaveURL(/#done$/);
   await expect(page.getByRole('list', { name: '1 task done today' })).toContainText('Water the basil');
   await expect(page.getByLabel('New task in Today')).toBeHidden();
@@ -95,7 +136,7 @@ test('shows done tasks by day, and closes with the back button', async ({ page }
   await expect(page.getByLabel('New task in Today')).toBeVisible();
 
   // The arrow keys move between days, and back still steps out
-  await page.getByRole('button', { name: 'Done tasks', exact: true }).click();
+  await openDoneTasks(page);
   await todaySquare.focus();
   await page.keyboard.press('ArrowLeft');
   await expect(page.getByRole('heading', { name: /tasks done yesterday/ })).toBeVisible();
@@ -115,7 +156,7 @@ test('shows done tasks by day, and closes with the back button', async ({ page }
   await expect(page.getByLabel('New task in Today')).toBeVisible();
 
   // The name at the top goes home too
-  await page.getByRole('button', { name: 'Done tasks', exact: true }).click();
+  await openDoneTasks(page);
   await page.getByRole('link', { name: 'dumb tasks' }).click();
   await expect(page.getByLabel('New task in Today')).toBeVisible();
 
