@@ -68,6 +68,46 @@ test('undoes from the header and redoes from the app menu', async ({ page }) => 
   await expect(page.getByRole('dialog', { name: 'Sync and backup' })).toBeVisible();
 });
 
+test('moves a task, drops its deadline and deletes it from its menu', async ({ page }) => {
+  await page.goto('/');
+  const newTask = page.getByLabel('New task in Today');
+  await newTask.fill('Water the basil tomorrow');
+  await newTask.press('Enter');
+  const row = page.locator('li[data-task-id]').filter({ hasText: 'Water the basil' });
+  const menu = page.getByRole('menu');
+  const openMenu = async () => {
+    await row.hover();
+    await row.getByRole('button', { name: 'Task menu' }).click();
+    await expect(menu).toBeVisible();
+  };
+
+  await openMenu();
+  const moveTo = menu.getByRole('menuitem', { name: 'Move to', exact: true });
+  await moveTo.click();
+  await expect(menu.getByRole('menuitem', { name: 'Move to Today' })).toHaveCount(0); // it's already there
+  await moveTo.click(); // closes the lists again
+  await expect(menu.getByRole('menuitem', { name: 'Move to Week' })).toHaveCount(0);
+  await moveTo.focus(); // and the keyboard opens and closes them too
+  await page.keyboard.press('ArrowRight');
+  await expect(menu.getByRole('menuitem', { name: 'Move to Week' })).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(moveTo).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await menu.getByRole('menuitem', { name: 'Move to Week' }).click();
+  await expect(page.locator('#panel-week').getByText('Water the basil')).toBeVisible();
+
+  await openMenu();
+  await menu.getByRole('menuitem', { name: 'Remove deadline' }).click();
+  await expect(row.getByText('due tomorrow')).toBeHidden();
+  await openMenu();
+  await expect(menu.getByRole('menuitem', { name: 'Remove deadline' })).toHaveCount(0); // no date left to remove
+
+  await menu.getByRole('menuitem', { name: 'Delete' }).click();
+  await expect(row).toBeHidden();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(row).toBeVisible();
+});
+
 test('deletes a done task', async ({ page }) => {
   await page.goto('/');
   const newTask = page.getByLabel('New task in Today');

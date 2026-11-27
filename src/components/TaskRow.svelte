@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import BucketName from './BucketName.svelte';
   import Icon from './Icon.svelte';
   import { daysUntil, deadlineHeat, describeDeadline } from '$lib/tasks/deadline';
   import { PLAIN_ICON } from '$lib/tasks/circle-colours';
@@ -15,12 +16,13 @@
 
   let { task, first, last }: { task: Task; first: boolean; last: boolean } = $props();
 
-  // Clicking a task turns it into a text field. Moving between buckets is by dragging, or
-  // with the Move menu, for a keyboard or for anyone who can't drag.
+  // Clicking a task turns it into a text field. Moving it is by dragging, or for a keyboard
+  // or for anyone who can't drag, with the task's menu (to another list) and Alt+Up/Down.
   let editing = $state(false);
   let draft = $state('');
   let caret = 0;
   let words = $state<HTMLElement>();
+  let textButton = $state<HTMLElement>();
 
   // An edit as it will be saved, shown from Enter till the saved task comes back - else the
   // old text shows for a moment in between
@@ -104,7 +106,7 @@
     editing = false;
   }
 
-  // The delete button keeps the text field focused, so on touch screens it doesn't
+  // The menu button keeps the text field focused, so on touch screens it doesn't
   // vanish (along with the field) before the tap lands.
   const keepFocus = (e: PointerEvent) => e.preventDefault();
 
@@ -128,18 +130,20 @@
   }
 
   async function removeDeadline() {
-    editing = false;
+    closeMenu();
     await track([task.id], () => dismissDeadline(task.id));
   }
 
   async function remove() {
-    editing = false;
+    closeMenu();
     await track([task.id], () => deleteTask(task.id));
   }
 
   let menu = $state<HTMLElement>();
   let menuButton = $state<HTMLElement>();
   let menuOpen = $state(false);
+
+  // The task's menu: dropping a deadline that was read wrongly, deleting it, and moving it
 
   /** The menu sits in the top layer, so the list's edge can't cut it off: put it by its button. */
   function placeMenu() {
@@ -152,9 +156,21 @@
 
   function toggled(e: ToggleEvent) {
     menuOpen = e.newState === 'open';
+    moving = false;
     if (!menuOpen) return;
     placeMenu();
-    menu?.querySelector('button')?.focus();
+    menu?.querySelector<HTMLElement>('button')?.focus();
+  }
+
+  // "Move to" opens the other lists below it, in the same menu - a menu out to the side
+  // wouldn't fit on a phone
+  let moving = $state(false);
+
+  async function showMoves(on: boolean) {
+    moving = on;
+    await tick();
+    placeMenu(); // it changes height, which moves it when it opens above its button
+    menu?.querySelector<HTMLElement>(on ? '.bucket' : '.sub')?.focus();
   }
 
   // It follows its button as the page or a list scrolls, or a phone's keyboard goes away
@@ -169,11 +185,13 @@
     };
   });
 
-  /** Up and down arrows step through the menu, as in the system's menus. */
+  /** Up and down arrows step through the menu, and right and left open and close "Move to", as in the system's menus. */
   function menuKeys(e: KeyboardEvent) {
+    if (e.key === 'ArrowRight' && !moving && (e.target as Element).matches('.sub')) return showMoves(true);
+    if (e.key === 'ArrowLeft' && moving) return showMoves(false);
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     e.preventDefault();
-    const items = [...menu!.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
+    const items = [...menu!.querySelectorAll<HTMLButtonElement>('button')];
     const i = items.indexOf(document.activeElement as HTMLButtonElement);
     items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
   }
@@ -187,16 +205,16 @@
     await trackMove(task.id, bucket, () => moveTask(task.id, bucket, null));
   }
 
-  // The menu stays open till the row has moved, keeping its buttons showing: focus lost as
-  // the row moved can go back to the Move button, so the next move is one key away
-  async function shift(by: -1 | 1) {
-    try {
-      await trackMove(task.id, task.bucket, () => shiftTask(task.id, by));
-      await tick();
-      menuButton?.focus();
-    } finally {
-      closeMenu();
-    }
+  /** Alt+Up and Alt+Down move a task with focus up or down its list, and it keeps focus. */
+  async function shiftKeys(e: KeyboardEvent) {
+    if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || editing) return;
+    e.preventDefault();
+    const by = e.key === 'ArrowUp' ? -1 : 1;
+    if (by < 0 ? first : last) return;
+    const had = document.activeElement as HTMLElement | null;
+    await trackMove(task.id, task.bucket, () => shiftTask(task.id, by));
+    await tick();
+    (had?.isConnected ? had : textButton)?.focus();
   }
 </script>
 
@@ -204,6 +222,7 @@
 <li
   data-task-id={task.id}
   use:dragTask={{ id: task.id }}
+  onkeydown={shiftKeys}
   class:dragging={drag.id !== null}
   class:menu-open={menuOpen}
   class:ticking
@@ -241,16 +260,21 @@
         onblur={saveEdit}
       ></textarea>
     {:else}
-      <button class="text" aria-label="Edit {shown.text}" onclick={startEdit}>
+      <button
+        class="text"
+        aria-label="Edit {shown.text}"
+        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+        bind:this={textButton}
+        onclick={startEdit}
+      >
         <span class="words" bind:this={words}
           >{parts.before}{#if parts.phrase}<span class="phrase">{parts.phrase}</span>{/if}{parts.after}</span
         >
       </button>
     {/if}
 
-    <!-- One fixed spot at the right: the deadline badge, swapped on hover for the delete x
-         (and a button to drop the date, if it was read wrongly). Badges line up down a list
-         and long text wraps before them. -->
+    <!-- One fixed spot at the right: the deadline badge, swapped on hover for the menu
+         button. Badges line up down a list and long text wraps before them. -->
     <span class="end">
       {#if shown.deadline}
         <span
@@ -262,29 +286,19 @@
         </span>
       {/if}
       <span class="actions">
-        {#if shown.deadline}
-          <button
-            aria-label="Remove date"
-            title="Remove date"
-            onpointerdown={keepFocus}
-            onclick={removeDeadline}
-          >
-            <Icon svg={ui.calendarX} size={14} />
-          </button>
-        {/if}
         <button
-          aria-label="Move"
-          title="Move"
+          aria-label="Task menu"
+          title="Task menu"
           bind:this={menuButton}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
-          popovertarget="move-{task.id}"
+          popovertarget="menu-{task.id}"
           onpointerdown={keepFocus}
         >
-          <Icon svg={ui.move} size={14} />
+          <Icon svg={ui.more} size={16} />
         </button>
         <div
-          id="move-{task.id}"
+          id="menu-{task.id}"
           class="menu"
           role="menu"
           tabindex="-1"
@@ -293,16 +307,23 @@
           ontoggle={toggled}
           onkeydown={menuKeys}
         >
-          {#each BUCKETS.filter((b) => b !== task.bucket) as bucket (bucket)}
-            <button role="menuitem" onclick={() => moveTo(bucket)}>Move to {BUCKET_LABELS[bucket]}</button>
-          {/each}
+          {#if shown.deadline}
+            <button role="menuitem" onclick={removeDeadline}>Remove deadline</button>
+          {/if}
+          <button role="menuitem" onclick={remove}>Delete</button>
           <hr />
-          <button role="menuitem" disabled={first} onclick={() => shift(-1)}>Move up</button>
-          <button role="menuitem" disabled={last} onclick={() => shift(1)}>Move down</button>
+          <!-- Dragging is the usual way to move a task, so the lists are a step further in -->
+          <button role="menuitem" class="sub" aria-expanded={moving} onclick={() => showMoves(!moving)}>
+            Move to<span class="caret" class:open={moving}><Icon svg={ui.caretRight} size={10} /></span>
+          </button>
+          {#if moving}
+            {#each BUCKETS.filter((b) => b !== task.bucket) as bucket (bucket)}
+              <button role="menuitem" class="bucket" aria-label="Move to {BUCKET_LABELS[bucket]}" onclick={() => moveTo(bucket)}
+                ><BucketName {bucket} aligned /></button
+              >
+            {/each}
+          {/if}
         </div>
-        <button aria-label="Delete" onpointerdown={keepFocus} onclick={remove}>
-          <Icon svg={ui.x} size={14} />
-        </button>
       </span>
     </span>
   </div>
@@ -512,7 +533,7 @@
     outline: none;
   }
 
-  /* Badge and x share one grid cell, so the spot keeps its size whichever is showing */
+  /* Badge and menu button share one grid cell, so the spot keeps its size whichever is showing */
   .end {
     flex: none;
     align-self: center;
@@ -531,7 +552,7 @@
     visibility: hidden;
   }
 
-  /* Small buttons, shown on hover (or while the task is open on touch screens) */
+  /* The menu button, shown on hover (or while the task is open on touch screens) */
   .actions {
     display: flex;
     visibility: hidden;
@@ -560,9 +581,9 @@
     color: var(--accent);
   }
 
-  /* Placed by placeMenu, below the Move button or, near the bottom of the window, above it */
+  /* Placed by placeMenu, below its button or, near the bottom of the window, above it */
   .menu {
-    /* Even while .actions is hidden: as focus leaves the Move button for the menu, the row
+    /* Even while .actions is hidden: as focus leaves the menu button for the menu, the row
        briefly has none, and a hidden menu couldn't take it */
     visibility: visible;
     position: fixed;
@@ -590,14 +611,38 @@
     cursor: pointer;
   }
 
-  .menu button:hover:not(:disabled),
+  .menu button:hover,
   .menu button:focus-visible {
     background: var(--bg);
   }
 
-  .menu button:disabled {
+  /* Its arrow at the end, muted, turned down while the lists show */
+  .menu .sub {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .caret {
+    display: inline-grid;
     color: var(--muted);
-    cursor: default;
+    transition: transform 150ms;
+  }
+
+  .caret.open {
+    transform: rotate(90deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .caret {
+      transition: none;
+    }
+  }
+
+  /* Set in under "Move to", the names lined up (BucketName, aligned) */
+  .menu .bucket {
+    padding-left: 20px;
   }
 
   .menu hr {

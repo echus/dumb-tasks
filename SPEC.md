@@ -377,15 +377,18 @@ src/lib/ui/done-view.svelte.ts  opens and closes the done history at #done
   paler squares and light on the two strongest greens, the other way round in dark mode
 - Shows what is kept - done tasks are removed after 90 days (see Clean-up)
 
-## Drag and drop
+## Drag and the task menu
 
 ```
-src/lib/ui/drag-and-drop.ts   press to drop
+src/lib/ui/drag-and-drop.ts     press to drop
+src/components/TaskRow.svelte   the task menu
 ```
 
 - Custom code for mouse and touch - the browser's drag and drop is unreliable on touch and
   cannot move the rows
 - Phones - a task dropped on a tab goes to the end of that list
+- Without dragging - the task menu moves a task to another list and Alt+Up or Alt+Down moves it
+  up or down its list
 
 ## Install and platforms
 

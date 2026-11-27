@@ -62,6 +62,20 @@ test.describe('with a mouse', () => {
     await expect.poll(() => tasksIn(page, 'week')).toEqual(['second', 'Drag me to another list', 'first']);
   });
 
+  test('moves a task up and down its list from the keyboard', async ({ page }) => {
+    await open(page);
+    await add(page, 'Week', 'second');
+    await add(page, 'Week', 'first');
+    const second = page.getByRole('button', { name: 'Edit second' });
+    await second.focus();
+    await page.keyboard.press('Alt+ArrowUp');
+    await expect.poll(() => tasksIn(page, 'week')).toEqual(['second', 'first']);
+    await expect(second).toBeFocused(); // so the next move is one key away
+    await page.keyboard.press('Alt+ArrowUp'); // already at the top
+    await page.keyboard.press('Alt+ArrowDown');
+    await expect.poll(() => tasksIn(page, 'week')).toEqual(['first', 'second']);
+  });
+
   test('leaves the task where it was when dropped on its own spot', async ({ page }) => {
     await open(page);
     const before = await tasksIn(page, 'today');
