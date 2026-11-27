@@ -10,6 +10,7 @@
   import { BUCKET_LABELS, BUCKETS, type Bucket, type Task } from '$lib/types';
   import { clickOffset } from '$lib/ui/caret';
   import { dragTask } from '$lib/ui/drag-and-drop';
+  import { swipeToDelete } from '$lib/ui/swipe-delete';
   import { clock, drag } from '$lib/ui/state.svelte';
   import { doneGlides, reduceMotion, undoneGlides } from '$lib/ui/done-motion';
   import { celebrate } from '$lib/ui/celebrate';
@@ -222,6 +223,7 @@
 <li
   data-task-id={task.id}
   use:dragTask={{ id: task.id }}
+  use:swipeToDelete={remove}
   onkeydown={shiftKeys}
   class:dragging={drag.id !== null}
   class:menu-open={menuOpen}
@@ -229,6 +231,9 @@
   in:undoneGlides.in={{ key: task.id }}
   out:doneGlides.out={{ key: task.id }}
 >
+  <!-- Under the row, shown as it's swiped away on a touch screen -->
+  <span class="swipe-strip" aria-hidden="true"><Icon svg={ui.trash} size={16} />delete</span>
+
   <div class="row">
     <!-- The task's icon doubles as its checkbox: hovering shows a tick, clicking completes -->
     <button
@@ -330,10 +335,46 @@
 </li>
 
 <style>
-  /* Pressing and dragging picks a task up, so don't let it select text or show a menu */
+  /* Pressing and dragging picks a task up, so don't let it select text or show a menu.
+     Sideways moves are left to the page's code, for swiping a task away (swipe-delete.ts). */
   li {
+    position: relative;
     -webkit-touch-callout: none;
     user-select: none;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  /* Red like an overdue badge, with the word at the right, where the row uncovers it first */
+  .swipe-strip {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 0 16px;
+    background: color-mix(in srgb, var(--due-soon) 85%, black);
+    color: #ffffff;
+    font-family: var(--font-title);
+    font-variation-settings: var(--title-opsz);
+    font-size: 0.95rem;
+    font-weight: 700;
+    opacity: 0.75;
+    transition: opacity 150ms;
+  }
+
+  li:global(.swiping) .swipe-strip {
+    display: flex;
+  }
+
+  /* Far enough that letting go deletes it */
+  li:global(.armed) .swipe-strip {
+    opacity: 1;
+  }
+
+  /* The row covers the strip till it slides */
+  li:global(.swiping) .row {
+    background: var(--surface);
   }
 
   /* Barely-there dividers: the page background colour, against the white list */

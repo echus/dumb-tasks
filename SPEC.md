@@ -377,10 +377,11 @@ src/lib/ui/done-view.svelte.ts  opens and closes the done history at #done
   paler squares and light on the two strongest greens, the other way round in dark mode
 - Shows what is kept - done tasks are removed after 90 days (see Clean-up)
 
-## Drag and the task menu
+## Drag, swipe and the task menu
 
 ```
 src/lib/ui/drag-and-drop.ts     press to drop
+src/lib/ui/swipe-delete.ts      swipe a task to the left to delete it
 src/components/TaskRow.svelte   the task menu
 ```
 
@@ -389,6 +390,13 @@ src/components/TaskRow.svelte   the task menu
 - Phones - a task dropped on a tab goes to the end of that list
 - Without dragging - the task menu moves a task to another list and Alt+Up or Alt+Down moves it
   up or down its list
+- One gesture for each touch, decided by how it starts:
+
+| Touch | Result |
+| --- | --- |
+| Holds still for 200 ms | Picks the task up to drag |
+| Moves up or down first | Scrolls the page |
+| Moves left first | Swipes - past 40% of the row or a quick flick deletes, less springs back |
 
 ## Install and platforms
 
@@ -521,7 +529,6 @@ that list.
 ### Open questions
 
 - Let the user change the icon?
-- Swipe to delete on touch screens?
 - A setting for day and month order?
 - Remind people who do not sync to save a backup?
 - List switcher in the header or only in the sync menu?

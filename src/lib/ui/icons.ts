@@ -25,6 +25,7 @@ export { default as info } from '@phosphor-icons/core/assets/bold/info-bold.svg?
 export { default as feedback } from '@phosphor-icons/core/assets/bold/envelope-simple-bold.svg?raw';
 export { default as privacy } from '@phosphor-icons/core/assets/bold/lock-simple-bold.svg?raw';
 export { default as more } from '@phosphor-icons/core/assets/bold/dots-three-vertical-bold.svg?raw';
+export { default as trash } from '@phosphor-icons/core/assets/bold/trash-bold.svg?raw';
 
 // Phosphor's arrow-right with the shaft stretched, so it's 1.5× as wide
 const longArrow =

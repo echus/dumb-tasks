@@ -18,10 +18,11 @@ const tasksIn = (page: Page, bucket: string) =>
 
 const row = (page: Page, text: string) => page.locator('li[data-task-id]').filter({ hasText: text });
 
-/** Opens the app, once the demo tasks show. */
+/** Opens the app, once the demo tasks show and have stopped moving - the intro slides in over them. */
 async function open(page: Page) {
   await page.goto('/');
   await expect(row(page, 'Drag me to another list')).toBeVisible();
+  await page.waitForFunction(() => document.getAnimations().length === 0);
 }
 
 async function add(page: Page, bucket: string, text: string) {
@@ -157,5 +158,35 @@ test.describe('with a finger', () => {
     await touch.up();
     await expect(page.locator('.drag-preview')).toHaveCount(0);
     expect(await tasksIn(page, 'today')).toEqual(before);
+  });
+
+  test('deletes a task swiped far to the left, and undo brings it back', async ({ page }) => {
+    await open(page);
+    const task = row(page, 'Drag me to another list');
+    const box = (await task.boundingBox())!;
+    const touch = await finger(page);
+    await touch.down({ x: box.x + box.width - 20, y: box.y + box.height / 2 });
+    await touch.move({ x: box.x + box.width * 0.4, y: box.y + box.height / 2 + 4 }); // over half way
+    await expect(task).toHaveClass(/armed/);
+    await touch.up();
+    await expect.poll(() => tasksIn(page, 'today')).not.toContain('Drag me to another list');
+
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect.poll(() => tasksIn(page, 'today')).toContain('Drag me to another list');
+  });
+
+  test('keeps a task swiped only a little, and does not open it', async ({ page }) => {
+    await open(page);
+    const before = await tasksIn(page, 'today');
+    const task = row(page, 'Drag me to another list');
+    const box = (await task.boundingBox())!;
+    const touch = await finger(page);
+    await touch.down({ x: box.x + box.width - 20, y: box.y + box.height / 2 });
+    await touch.move({ x: box.x + box.width - 80, y: box.y + box.height / 2 }); // slow: ten steps
+    await expect(task).toHaveClass(/swiping/);
+    await touch.up();
+    await expect(task).not.toHaveClass(/swiping/);
+    expect(await tasksIn(page, 'today')).toEqual(before);
+    await expect(task.locator('textarea')).toHaveCount(0); // the touch didn't end in a click
   });
 });

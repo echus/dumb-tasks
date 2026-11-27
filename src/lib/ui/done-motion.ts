@@ -49,8 +49,10 @@ function closingGap(glide: Glide): Glide {
     const made = glide(node, params);
     return () => {
       const config = made();
-      // Ticked off with the done rows closed: nowhere to glide to, so it fades as it goes
-      if (!config.duration && node.classList.contains('ticking') && !reduceMotion()) {
+      // Ticked off with the done rows closed: nowhere to glide to, so it fades as it goes.
+      // A task swiped away (swipe-delete.ts) closes its gap the same way.
+      const fades = node.classList.contains('ticking') || node.classList.contains('swiped');
+      if (!config.duration && fades && !reduceMotion()) {
         return {
           duration: 300,
           easing: cubicOut,
