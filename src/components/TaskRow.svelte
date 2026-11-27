@@ -320,10 +320,13 @@
     border-top: 1px solid var(--bg);
   }
 
+  /* Lined up at the top, so a task that wraps has its circle by the first line. The text's
+     padding centres a single line in the 46px row (min-height), and the circle is centred
+     on that line, so one line looks as if it were centred too. */
   .row {
     position: relative;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
     min-height: 46px;
     padding: 0 12px;
@@ -337,6 +340,9 @@
     place-items: center;
     width: 28px;
     height: 28px;
+    /* Centred on the first line's lowercase letters: (46px - 28px) / 2, and 1.5px lower,
+       as the middle of Inter's x-height sits below the middle of the line */
+    margin-top: 10.5px;
     padding: 0;
     border: none;
     border-radius: 50%;
@@ -434,10 +440,11 @@
     }
   }
 
+  /* At least 11px above and below; more for a short line, so it is centred in 46px */
   .text {
     flex: 1;
     min-width: 0;
-    padding: 11px 0;
+    padding: max(11px, (46px - 1.4em) / 2) 0;
     border: none;
     background: none;
     text-align: left;
@@ -491,7 +498,7 @@
     flex: 1;
     min-width: 0;
     margin: 0;
-    padding: 11px 0;
+    padding: max(11px, (46px - 1.4em) / 2) 0;
     border: none;
     background: none;
     font: inherit;
@@ -508,6 +515,7 @@
   /* Badge and x share one grid cell, so the spot keeps its size whichever is showing */
   .end {
     flex: none;
+    align-self: center;
     display: grid;
     align-items: center;
     justify-items: end;

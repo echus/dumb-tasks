@@ -44,11 +44,12 @@
     border-top: 1px solid var(--bg);
   }
 
+  /* Lined up at the top like a task to do (TaskRow), so the circle stays by the first line */
   .undo {
     flex: 1;
     min-width: 0;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
     min-height: 46px;
     padding: 0 10px 0 12px;
@@ -66,6 +67,9 @@
     place-items: center;
     width: 28px;
     height: 28px;
+    /* Centred on the first line's lowercase letters: (46px - 28px) / 2, and 1.5px lower,
+       as the middle of Inter's x-height sits below the middle of the line */
+    margin-top: 10.5px;
     border-radius: 50%;
     background: color-mix(in srgb, var(--circle) var(--done-tint), var(--fill-done));
     color: var(--ink-done);
@@ -74,7 +78,7 @@
   .text {
     flex: 1;
     min-width: 0;
-    padding: 11px 0;
+    padding: max(11px, (46px - 1.4em) / 2) 0;
     line-height: 1.4;
     overflow-wrap: anywhere;
     text-decoration: line-through;
@@ -83,6 +87,7 @@
 
   .when {
     flex: none;
+    align-self: center;
     font-size: 0.8rem;
   }
 

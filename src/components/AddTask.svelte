@@ -73,6 +73,7 @@
     place-items: center;
     width: 28px;
     height: 28px;
+    translate: 0 1.5px; /* on the middle of the lowercase letters, like a task's circle (TaskRow) */
     border-radius: 50%;
     box-shadow: inset 0 0 0 1px var(--border-strong);
     color: var(--muted);
