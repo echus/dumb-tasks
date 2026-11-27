@@ -120,13 +120,18 @@
     white-space: nowrap;
   }
 
+  /* A little more room at the sides than the sync panel, as the rows set the width */
+  .panel :global(section) {
+    padding-inline: 20px;
+  }
+
   .item {
     white-space: nowrap;
     display: flex;
     align-items: center;
     gap: 6px;
     width: 100%;
-    padding: 14px 16px;
+    padding: 14px 20px;
     border: none;
     background: none;
     color: var(--text);
