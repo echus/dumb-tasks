@@ -85,6 +85,7 @@
      row would stick inside it instead of to the page */
   .list {
     position: relative;
+    isolation: isolate; /* keeps the edge's z-index inside, so it scrolls under the phone tabs */
     overflow: clip;
     border-radius: var(--radius);
     background: var(--surface);
