@@ -38,6 +38,8 @@
   /* A soft grey fill for the chosen sync option. A faint one disappears on dark, so it is
      stronger here than on white */
   --fill-quiet: color-mix(in srgb, var(--muted) 26%, transparent);
+  /* The keyboard's focus, and a mouse over a menu option: a light tint over any background */
+  --tint-focus: color-mix(in srgb, var(--text) 8%, transparent);
 
   /* A faint light edge and haze around the panels */
   --glow-ring: rgb(255 255 255 / 0.14);
@@ -223,10 +225,14 @@ input {
   color: inherit;
 }
 
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+/* One focus style for the whole app: a light tint, laid over the element's own background so
+   coloured ones (the task circles, the calendar's days) keep their colour. Important, as most
+   buttons reset their background. Not text fields - they match :focus-visible even when
+   clicked, and the caret shows where they are. */
+:focus-visible:not(input, textarea) {
+  outline: none;
+  border-radius: var(--radius); /* where the element doesn't set its own, like the task circles */
+  background-image: linear-gradient(var(--tint-focus), var(--tint-focus)) !important;
 }
 
 /* The header's panels (SyncMenu, AppMenu). Placed against the header's button row (see App),

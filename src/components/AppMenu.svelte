@@ -98,6 +98,7 @@
     width: 36px;
     height: 36px;
     border: none;
+    border-radius: var(--radius); /* for the focus tint */
     background: none;
     color: var(--ink-faded);
     cursor: pointer;
@@ -144,12 +145,9 @@
     border-top: 1px solid var(--glow-ring);
   }
 
+  /* The same tint as the keyboard's focus (app.css) */
   .item:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--text) 6%, transparent);
-  }
-
-  .item:focus-visible {
-    outline-offset: -2px;
+    background: var(--tint-focus);
   }
 
   .item:disabled {

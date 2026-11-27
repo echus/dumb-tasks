@@ -37,6 +37,7 @@
     width: 36px;
     height: 36px;
     border: none;
+    border-radius: var(--radius); /* for the focus tint */
     background: none;
     color: var(--ink-faded);
     cursor: pointer;

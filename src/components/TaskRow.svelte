@@ -423,12 +423,16 @@
     display: none;
   }
 
-  /* Hovering or focusing the icon keeps the circle and swaps the emoji for a tick. Hover
-     only counts where there's a real mouse: phones keep the last-tapped spot "hovered",
-     which left ticks showing. None of it applies while a task is being dragged (.dragging is
-     on every row then), so the rows it passes over don't light up. */
+  /* Hovering or focusing the icon swaps the emoji for a tick. Hover only counts where there's
+     a real mouse: phones keep the last-tapped spot "hovered", which left ticks showing. None
+     of it applies while a task is being dragged (.dragging is on every row then), so the rows
+     it passes over don't light up. */
+
+  /* The keyboard's focus also greys the circle, in the focus tint (app.css) alone, as a tick
+     on its colour could be a mouse's hover. The tick in ink, which shows on grey in both themes. */
   li:not(.dragging) .icon:focus-visible {
-    color: var(--on-tint);
+    background-color: transparent;
+    color: var(--text);
   }
 
   li:not(.dragging) .icon:focus-visible .task-glyph {
@@ -502,11 +506,14 @@
     }
   }
 
-  /* At least 11px above and below; more for a short line, so it is centred in 46px */
+  /* At least 11px above and below; more for a short line, so it is centred in 46px. For the
+     focus tint (app.css), 3px of that is margin, so the tint stays off the dividers, and there
+     is a little room at the sides, taken back by the margin, so the words stay where they are. */
   .text {
     flex: 1;
     min-width: 0;
-    padding: max(11px, (46px - 1.4em) / 2) 0;
+    margin: 3px -4px;
+    padding: calc(max(11px, (46px - 1.4em) / 2) - 3px) 4px;
     border: none;
     background: none;
     text-align: left;
@@ -559,8 +566,8 @@
   .edit {
     flex: 1;
     min-width: 0;
-    margin: 0;
-    padding: max(11px, (46px - 1.4em) / 2) 0;
+    margin: 3px -4px; /* as .text, so the words don't move */
+    padding: calc(max(11px, (46px - 1.4em) / 2) - 3px) 4px;
     border: none;
     background: none;
     font: inherit;
@@ -652,9 +659,9 @@
     cursor: pointer;
   }
 
-  .menu button:hover,
-  .menu button:focus-visible {
-    background: var(--bg);
+  /* The same tint as the keyboard's focus (app.css) */
+  .menu button:hover:not(:disabled) {
+    background: var(--tint-focus);
   }
 
   /* Its arrow at the end, muted, turned down while the lists show */
