@@ -404,6 +404,94 @@ On Android the installed app is a share target for text from other apps.
 - MCP connector so an AI client can read and sort the tasks
 - Play Store with a TWA wrapper
 
+### Lists
+
+```
+src/lib/lists.svelte.ts        the lists on this device, the open list and the switch
+src/lib/db.ts                  opens the database of a list
+src/lib/sync/sync.svelte.ts    createSync(db) in place of module state
+src/components/                list switcher and the merge question
+worker/index.ts                one cookie for each Drive connection
+```
+
+One device can hold several lists. Each list syncs with its own Google account or WebDAV
+server or does not sync.
+
+#### What a list is
+
+- One IndexedDB database with an optional sync connection
+- First list - the `dumb-tasks` database that installed apps already have
+- Other lists - `dumb-tasks-<id>`
+- A new list is made only by connecting Drive or WebDAV - a list that never synced would
+  need a name
+- Label - the account at connect time. After a disconnect it stays with "not syncing" beside
+  it
+- Disconnect keeps the list on the device. Delete is a separate action that asks first
+- Two lists cannot sync with the same destination - they would merge into one
+- Each list has its own tasks, sync connection, device id, colour version and last WebDAV
+  write time
+- The lists with their labels and the list that was open last are in localStorage - the
+  switcher draws without opening every database
+- Demo tasks go in the first list only
+
+#### Code
+
+- Sync code gets its database as an argument - a sync that is still running after a switch
+  must not write into the next list
+- Task code and undo read the database of the open list from one place - only the open list
+  is edited
+- Only the open list syncs - a switch already syncs the list it opens
+
+#### Switch
+
+A switch does not reload the page.
+
+```
+sync of the old list    pushes edits that wait and stops
+  |
+  v
+lists.svelte.ts         opens the new database once no task write is running
+  |
+  v
+undo history            cleared - its steps belong to the old list
+  |
+  v
+App.svelte              mounted again so its live query reads the new database
+  |
+  v
+sync of the new list    removes old tasks and syncs
+```
+
+- Each tab keeps its own open list in sessionStorage - a reload stays on it
+- A new tab opens the list that was open last
+- Tabs take turns to sync for each list, not for the whole device
+- List deleted in another tab - this tab reloads into the first list
+- Text shared from another Android app goes to the list that was open last
+
+#### Google sign-in
+
+- One cookie for each Drive connection. Its name has a random id that is kept in the
+  settings of the list
+- The page sends that id with each call to the Worker
+- The cookie with no id stays valid for a connection made before lists
+- A new token is still checked against the account of the list before anything is written
+- A new connection always shows the Google account chooser (`select_account`)
+
+#### Connect to a destination that has tasks
+
+The app asks only when the list has tasks and the destination already has device files.
+Untouched demo tasks and deleted tasks do not count. The destination the list synced with
+last does not count - the file of this device is still there.
+
+| Choice | Result |
+| --- | --- |
+| Merge | Both sets of tasks end up in the list and in the destination |
+| Keep separate | The destination opens as a new list and this list stays not syncing |
+| Cancel | Nothing changes. A Drive sign-in is forgotten again |
+
+A destination that another list on this device uses is refused with an offer to switch to
+that list.
+
 ### Non-goals
 
 - Groups, tags, priorities or more fields on a task
@@ -418,3 +506,5 @@ On Android the installed app is a share target for text from other apps.
 - Swipe to delete on touch screens?
 - A setting for day and month order?
 - Remind people who do not sync to save a backup?
+- List switcher in the header or only in the sync menu?
+- Named lists that never sync?
