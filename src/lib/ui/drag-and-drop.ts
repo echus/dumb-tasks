@@ -51,7 +51,7 @@ export function dragTask(node: HTMLElement, task: { id: string }) {
   let lastX = 0;
   let lastY = 0;
   let mouse = false; // this press is a mouse's (it picks up on moving, not holding)
-  let field: HTMLInputElement | null = null; // pressed in the task's text field, while editing
+  let field: HTMLTextAreaElement | null = null; // pressed in the task's text field, while editing
   let selecting = false; // ...and moved sideways, so it's selecting text, not dragging
   let active = false;
   let preview: DragPreview | null = null;
@@ -159,7 +159,7 @@ export function dragTask(node: HTMLElement, task: { id: string }) {
     if ((on as Element).closest('.actions')) return false; // the icon can start a drag too; a quick tap still ticks it
     // While a task is being edited, a finger in its field is for the text (the caret, the
     // magnifier); a mouse can still drag the task from it, by moving up or down
-    field = (on as Element).closest('input');
+    field = (on as Element).closest('textarea');
     if (field && !byMouse) return false;
     selecting = false;
     mouse = byMouse;

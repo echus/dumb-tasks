@@ -4,7 +4,7 @@
   import { daysUntil, deadlineHeat, describeDeadline } from '$lib/tasks/deadline';
   import { PLAIN_ICON } from '$lib/tasks/circle-colours';
   import * as ui from '$lib/ui/icons';
-  import { completeTask, deleteTask, dismissDeadline, editText, moveTask, shiftTask } from '$lib/tasks/tasks';
+  import { completeTask, deleteTask, derive, dismissDeadline, editText, moveTask, shiftTask } from '$lib/tasks/tasks';
   import { track, trackMove } from '$lib/tasks/history.svelte';
   import { BUCKET_LABELS, BUCKETS, type Bucket, type Task } from '$lib/types';
   import { clickOffset } from '$lib/ui/caret';
@@ -22,34 +22,81 @@
   let caret = 0;
   let words = $state<HTMLElement>();
 
+  // An edit as it will be saved, shown from Enter till the saved task comes back - else the
+  // old text shows for a moment in between
+  let saved = $state<Pick<Task, 'text' | 'deadline'> | null>(null);
+  const shown = $derived(saved ?? task);
+  $effect.pre(() => {
+    void task;
+    saved = null;
+  });
+
   // Split the text around the parsed deadline phrase so it can be underlined.
   const parts = $derived.by(() => {
-    const phrase = task.deadline?.phrase;
-    const i = phrase ? task.text.indexOf(phrase) : -1;
-    if (!phrase || i < 0) return { before: task.text, phrase: '', after: '' };
+    const phrase = shown.deadline?.phrase;
+    const i = phrase ? shown.text.indexOf(phrase) : -1;
+    if (!phrase || i < 0) return { before: shown.text, phrase: '', after: '' };
     return {
-      before: task.text.slice(0, i),
+      before: shown.text.slice(0, i),
       phrase,
-      after: task.text.slice(i + phrase.length),
+      after: shown.text.slice(i + phrase.length),
     };
   });
 
   function startEdit(e: MouseEvent) {
     // The caret goes where the click landed, as in any text field
-    caret = (words && clickOffset(e, words)) ?? task.text.length;
-    draft = task.text;
+    caret = (words && clickOffset(e, words)) ?? shown.text.length;
+    draft = shown.text;
     editing = true;
   }
 
-  function focusInput(node: HTMLInputElement) {
+  function focusInput(node: HTMLTextAreaElement) {
+    fitHeight(node);
     node.focus();
     node.setSelectionRange(caret, caret);
+  }
+
+  /**
+   * The field grows with its lines, so it wraps just as the text did and the row keeps its
+   * height. CSS does it where it can (field-sizing) - scrollHeight is rounded to a pixel.
+   */
+  const sizedByCss = CSS.supports('field-sizing', 'content');
+  function fitHeight(node: HTMLTextAreaElement) {
+    if (sizedByCss) return;
+    node.style.height = '0';
+    node.style.height = `${node.scrollHeight}px`;
+  }
+
+  // A task is one line of text: Enter saves, and line breaks pasted in become spaces
+  function typed(e: Event) {
+    const field = e.target as HTMLTextAreaElement;
+    const type = (e as InputEvent).inputType;
+    if (type === 'insertLineBreak' || type === 'insertParagraph') {
+      // A phone keyboard's Enter that the keydown below didn't catch
+      draft = field.value.replace(/\n/g, '');
+      saveEdit();
+      return;
+    }
+    if (field.value.includes('\n')) {
+      const at = field.selectionStart;
+      draft = field.value = field.value.replace(/\r?\n/g, ' ');
+      field.setSelectionRange(at, at);
+    }
+    fitHeight(field);
   }
 
   async function saveEdit() {
     if (!editing) return;
     editing = false;
-    if (draft.trim() && draft.trim() !== task.text) await track([task.id], () => editText(task.id, draft));
+    const text = draft.trim();
+    if (!text || text === task.text) return;
+    saved = { text, deadline: derive(text, new Date(), task.dismissedPhrases).deadline };
+    try {
+      await track([task.id], () => editText(task.id, text));
+    } catch (e) {
+      saved = null;
+      throw e;
+    }
   }
 
   function cancelEdit() {
@@ -176,20 +223,25 @@
     </button>
 
     {#if editing}
-      <input
+      <textarea
         class="edit"
+        rows="1"
         bind:value={draft}
         use:focusInput
         aria-label="Task"
         enterkeyhint="done"
+        oninput={typed}
         onkeydown={(e) => {
-          if (e.key === 'Enter') saveEdit();
+          if (e.key === 'Enter' && !e.isComposing) {
+            e.preventDefault();
+            saveEdit();
+          }
           if (e.key === 'Escape') cancelEdit();
         }}
         onblur={saveEdit}
-      />
+      ></textarea>
     {:else}
-      <button class="text" aria-label="Edit {task.text}" onclick={startEdit}>
+      <button class="text" aria-label="Edit {shown.text}" onclick={startEdit}>
         <span class="words" bind:this={words}
           >{parts.before}{#if parts.phrase}<span class="phrase">{parts.phrase}</span>{/if}{parts.after}</span
         >
@@ -200,17 +252,17 @@
          (and a button to drop the date, if it was read wrongly). Badges line up down a list
          and long text wraps before them. -->
     <span class="end">
-      {#if task.deadline}
+      {#if shown.deadline}
         <span
           class="badge"
-          class:overdue={daysUntil(task.deadline.date, clock.now) < 0}
-          style:--heat={deadlineHeat(task.deadline.date, clock.now)}
+          class:overdue={daysUntil(shown.deadline.date, clock.now) < 0}
+          style:--heat={deadlineHeat(shown.deadline.date, clock.now)}
         >
-          {describeDeadline(task.deadline.date, clock.now)}
+          {describeDeadline(shown.deadline.date, clock.now)}
         </span>
       {/if}
       <span class="actions">
-        {#if task.deadline}
+        {#if shown.deadline}
           <button
             aria-label="Remove date"
             title="Remove date"
@@ -433,14 +485,22 @@
     color: #ffffff;
   }
 
-  /* Sits exactly where the text was, so clicking in feels like editing in place */
+  /* Sits exactly where the text was and wraps the same way (see .text), so clicking in
+     feels like editing in place */
   .edit {
     flex: 1;
     min-width: 0;
+    margin: 0;
     padding: 11px 0;
     border: none;
     background: none;
+    font: inherit;
+    color: inherit;
     line-height: 1.4;
+    overflow-wrap: anywhere;
+    overflow: hidden;
+    resize: none;
+    field-sizing: content;
     caret-color: var(--accent);
     outline: none;
   }
