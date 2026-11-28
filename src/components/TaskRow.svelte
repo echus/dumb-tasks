@@ -545,11 +545,12 @@
   }
 
   .due {
+    /* In srgb: oklch takes green and yellow through olive, which looked muddy */
     --ink: color-mix(
-      in oklch,
+      in srgb,
       var(--due-soon-ink) clamp(0%, (var(--heat) * 2 - 1) * 100%, 100%),
       color-mix(
-        in oklch,
+        in srgb,
         var(--due-near-ink) clamp(0%, var(--heat) * 200%, 100%),
         var(--due-later-ink)
       )
@@ -561,8 +562,9 @@
     line-height: 1.4;
   }
 
+  /* Mixed in srgb: in oklch the red turns towards the text's blue-grey, purple */
   .due.overdue {
-    color: color-mix(in oklch, var(--due-soon-ink) 70%, var(--text));
+    color: color-mix(in srgb, var(--due-soon-ink) 75%, var(--text));
   }
 
   /* Sits exactly where the text was and wraps the same way (see .text), so clicking in

@@ -23,8 +23,8 @@
   --accent: var(--text);
   --on-accent: #121314;
   /* Deadlines shade from green (plenty of time) through yellow to red (due/overdue). The -ink
-     colours are what their text uses: the colours themselves on the dark lists, darker on
-     white so they stay readable. */
+     colours are what their text uses: the colours themselves on the dark lists, a little
+     deeper on white, but kept bright so the yellows don't turn brown. */
   --due-later: #39ff14;
   --due-near: #ffd000;
   --due-soon: #ff2d55;
@@ -103,9 +103,9 @@
     --on-accent: #ffffff;
     /* Each dark enough to read as small text on white (4.5:1). Darkened yellow turns olive,
        so on white it's amber instead */
-    --due-later-ink: color-mix(in srgb, var(--due-later) 64%, black);
-    --due-near-ink: #b98000;
-    --due-soon-ink: color-mix(in srgb, var(--due-soon) 90%, black);
+    --due-later-ink: #34b012;
+    --due-near-ink: #f0a800;
+    --due-soon-ink: #f22c52;
     --highlight: color-mix(in srgb, var(--due-near) 40%, transparent);
     --highlight-edge: transparent;
     --fill-quiet: color-mix(in srgb, var(--muted) 12%, transparent);
@@ -142,9 +142,9 @@
   --muted: #5f6269;
   --border-strong: #a9abb1;
   --on-accent: #ffffff;
-  --due-later-ink: color-mix(in srgb, var(--due-later) 64%, black);
-  --due-near-ink: #b98000;
-  --due-soon-ink: color-mix(in srgb, var(--due-soon) 90%, black);
+  --due-later-ink: #34b012;
+  --due-near-ink: #f0a800;
+  --due-soon-ink: #f22c52;
   --highlight: color-mix(in srgb, var(--due-near) 40%, transparent);
   --highlight-edge: transparent;
   --fill-quiet: color-mix(in srgb, var(--muted) 12%, transparent);
