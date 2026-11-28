@@ -138,7 +138,7 @@
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 500;
     text-align: left;
     text-decoration: none;
     text-transform: lowercase;
@@ -147,7 +147,7 @@
 
   /* The divider from app.css (.menu-panel), which the border reset above takes off */
   .item:not(:first-child) {
-    border-top: 1px solid var(--glow-ring);
+    border-top: 1px solid var(--hairline);
   }
 
   /* The same tint as the keyboard's focus (app.css) */

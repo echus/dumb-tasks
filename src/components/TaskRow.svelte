@@ -627,11 +627,14 @@
     inset: auto;
     margin: 0;
     padding: 4px;
-    border: 1px solid var(--border-strong);
+    border: none;
     border-radius: var(--radius);
     background: var(--surface);
     color: var(--text);
-    box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+    /* As the header's panels (app.css): the lists' faint edge and a soft shadow */
+    box-shadow:
+      inset 0 0 0 1px var(--glow-ring),
+      0 4px 16px rgb(0 0 0 / 0.08);
   }
 
   .menu button {

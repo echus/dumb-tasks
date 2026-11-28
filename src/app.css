@@ -247,12 +247,11 @@ input {
   width: min(300px, calc(100vw - 2 * var(--gutter)));
   margin-top: 4px;
   border-radius: var(--radius);
-  /* Halfway between the page and the lists, so it doesn't read as another list */
-  background: color-mix(in srgb, var(--bg), var(--surface));
-  /* The same faint edge as the lists, and a small, fairly tight shadow */
+  /* Like the task menu (TaskRow): the lists' colour and faint edge, lifted by a soft shadow */
+  background: var(--surface);
   box-shadow:
     inset 0 0 0 1px var(--glow-ring),
-    0 1px 4px rgb(0 0 0 / 0.1);
+    0 4px 16px rgb(0 0 0 / 0.08);
 }
 
 .menu-panel section {
@@ -260,7 +259,7 @@ input {
 }
 
 .menu-panel > * + * {
-  border-top: 1px solid var(--glow-ring);
+  border-top: 1px solid var(--hairline);
 }
 
 /* Icon and name laid out like the bucket names (BucketName) */
@@ -272,7 +271,7 @@ input {
   font-family: var(--font-title);
   font-variation-settings: var(--title-opsz);
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 500;
   text-transform: lowercase;
 }
 
