@@ -19,6 +19,17 @@
   }
 
   let { bucket, active, loading, retrying, tasks, done }: Props = $props();
+
+  // "Loading tasks" only once the wait is long enough to notice: read from this device, the
+  // tasks are usually there at once, and the message would just flash up
+  const LOADING_DELAY_MS = 300;
+  let slow = $state(false);
+  $effect(() => {
+    slow = false;
+    if (!loading) return;
+    const timer = setTimeout(() => (slow = true), LOADING_DELAY_MS);
+    return () => clearTimeout(timer);
+  });
 </script>
 
 <section
@@ -33,7 +44,7 @@
     <div class="scroll">
       <!-- New tasks land at the top of a list, so the row to write one sits there -->
       <AddTask {bucket} autofocus={bucket === 'today'} disabled={loading} />
-      {#if loading}
+      {#if loading && slow}
         <p class="loading"><span class="spinner" aria-hidden="true"></span>{retrying ? 'Trying again...' : 'Loading tasks...'}</p>
       {/if}
       <ul>
