@@ -84,8 +84,8 @@
         closeDoneView();
       }}
       ><svg class="mark" viewBox="0 0 16 16" aria-hidden="true">
-        <circle cx="8" cy="8" r="8" />
-        <path d="M4.5 8.3 7 10.8 11.5 5.5" />
+        <circle cx="8" cy="8" r="7.25" />
+        <path d="M4.8 8.3 7 10.5 11.2 5.7" />
       </svg>dumb tasks</a
     >
   </h1>
@@ -200,14 +200,12 @@
     vertical-align: -0.05em;
   }
 
-  .mark circle {
-    fill: var(--accent);
-  }
-
+  /* An outline, in ink, about as heavy as the name beside it */
+  .mark circle,
   .mark path {
     fill: none;
-    stroke: var(--on-accent);
-    stroke-width: 2;
+    stroke: var(--accent);
+    stroke-width: 1.5;
   }
 
   .intro p {
