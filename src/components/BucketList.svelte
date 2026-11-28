@@ -19,9 +19,6 @@
   }
 
   let { bucket, active, loading, retrying, tasks, done }: Props = $props();
-
-  // Nothing under the "add a task" row: its divider would lie on the list's bottom edge
-  const empty = $derived(!loading && tasks.length === 0 && done.length === 0);
 </script>
 
 <section
@@ -31,7 +28,7 @@
 >
   <h2 id="heading-{bucket}"><BucketName {bucket} /></h2>
 
-  <div class="list" class:empty>
+  <div class="list">
     <!-- Scrolls on desktop, under the list's edge (.list::before) so that stays put -->
     <div class="scroll">
       <!-- New tasks land at the top of a list, so the row to write one sits there -->
@@ -92,10 +89,6 @@
     overflow: clip;
     border-radius: var(--radius);
     background: var(--surface);
-  }
-
-  .empty :global(form) {
-    box-shadow: none;
   }
 
   /* The thin edge, drawn on top so rows and dividers don't cover it */
