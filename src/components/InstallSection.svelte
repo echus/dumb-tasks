@@ -40,7 +40,7 @@
      its words */
   .install {
     padding: 6px 10px;
-    border-radius: calc(var(--radius) / 2);
+    border-radius: calc(var(--radius-float) - 4px); /* inside the menu's corner and padding */
   }
 
   .title {

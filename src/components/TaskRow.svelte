@@ -639,7 +639,7 @@
     margin: 0;
     padding: 4px;
     border: none;
-    border-radius: var(--radius);
+    border-radius: var(--radius-float);
     background: var(--surface);
     color: var(--text);
     /* As the header's panels (app.css): the lists' faint edge and a soft shadow */
@@ -653,7 +653,7 @@
     width: 100%;
     padding: 6px 10px;
     border: none;
-    border-radius: calc(var(--radius) / 2);
+    border-radius: calc(var(--radius-float) - 4px); /* inside the menu's corner and padding */
     background: none;
     color: inherit;
     font-size: 0.9rem;

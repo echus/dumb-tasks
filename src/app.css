@@ -85,6 +85,8 @@
 
   /* Corners are only just softened */
   --radius: 4px;
+  /* What floats over the page (the menus) is a little rounder than the lists it covers */
+  --radius-float: 8px;
 
   --font-body: 'Inter', system-ui, sans-serif;
   --font-title: 'Inter Display', var(--font-body); /* logo, bucket names, tabs */
@@ -338,7 +340,7 @@ input {
   z-index: 5;
   width: min(300px, calc(100vw - 2 * var(--gutter)));
   margin-top: 4px;
-  border-radius: var(--radius);
+  border-radius: var(--radius-float);
   /* Like the task menu (TaskRow): the lists' colour and faint edge, lifted by a soft shadow */
   background: var(--surface);
   box-shadow:
