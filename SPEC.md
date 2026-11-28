@@ -42,7 +42,7 @@ tests/                  same layout as src/
   servers/              WebDAV sync against Apache and Nextcloud in Docker
   browser/              Playwright tests of the production build
   helpers/              fake servers, fake Google sign-in, test devices
-scripts/                one-off tools (preview image, icon colour clashes)
+scripts/                one-off tools (preview image, app icons, icon colour clashes)
 docs/                   README images
 Dockerfile, docker-compose.yml, docker/   self-hosted image (WebDAV only)
 wrangler.jsonc          Cloudflare deploy
