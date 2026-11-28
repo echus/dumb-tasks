@@ -6,7 +6,7 @@
   import { closeDoneView, doneView, openDoneView } from '$lib/ui/done-view.svelte';
   import * as ui from '$lib/ui/icons';
   import { menu as shared } from '$lib/ui/state.svelte';
-  import { effectiveTheme, toggleTheme } from '$lib/ui/theme.svelte';
+  import { effectiveTheme, setTheme } from '$lib/ui/theme.svelte';
 
   // The rest of the app behind a button at the end of the header - redo, the done history and
   // the theme, then how to install the app and a link to donate. The header keeps only what
@@ -20,8 +20,11 @@
 
   const open = $derived(shared.open === 'app');
 
-  // Names the theme a click switches to, as a sun or a moon
-  const dark = $derived(effectiveTheme() === 'dark');
+  // The theme switch shows the one in use: the system's until one is picked
+  const THEMES = [
+    { value: 'light', label: 'Light', icon: ui.sun },
+    { value: 'dark', label: 'Dark', icon: ui.moon },
+  ] as const;
 
   function toggle() {
     shared.open = open ? null : 'app';
@@ -49,6 +52,16 @@
 
   {#if open}
     <div class="menu-panel panel" role="dialog" aria-label="More">
+      <!-- Both sides showing, at the top. Stays open, so it can be switched back at once -->
+      <div class="theme-row">
+        <div class="theme" role="group" aria-label="Theme">
+          {#each THEMES as theme (theme.value)}
+            <button aria-pressed={effectiveTheme() === theme.value} onclick={() => setTheme(theme.value)}>
+              <Icon svg={theme.icon} size={13} />{theme.label}
+            </button>
+          {/each}
+        </div>
+      </div>
       {#if !stopped}
         <button
           class="item"
@@ -73,10 +86,6 @@
           <span class="icon"><Icon svg={ui.doneDays} size={14} /></span>Done history
         </button>
       {/if}
-      <!-- Stays open, so it can be switched back at once -->
-      <button class="item" onclick={toggleTheme}>
-        <span class="icon"><Icon svg={dark ? ui.sun : ui.moon} size={14} /></span>{dark ? 'Light mode' : 'Dark mode'}
-      </button>
 
       <InstallSection />
 
@@ -113,6 +122,48 @@
   .icon-button:hover,
   .icon-button[aria-expanded='true'] {
     color: var(--accent);
+  }
+
+  /* A track with both themes in it, the one in use raised like a card on it */
+  .theme-row {
+    padding: 12px 16px;
+  }
+
+  .theme {
+    display: flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--fill-quiet);
+  }
+
+  .theme button {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    color: var(--muted);
+    font-family: var(--font-title);
+    font-variation-settings: var(--title-opsz);
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-transform: lowercase;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .theme button:hover {
+    color: var(--text);
+  }
+
+  .theme button[aria-pressed='true'] {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
   }
 
   /* Each a row of its own, divided like the sections below and named like their headings */

@@ -51,9 +51,17 @@ test('undoes from the header and redoes from the app menu', async ({ page }) => 
   await expect(task).toBeVisible();
   await expect(panel).toBeHidden(); // a click on a row closes the menu
 
-  // The theme switch keeps it open; a click outside or Escape closes it
+  // The theme switch shows the theme in use and keeps the menu open; a click outside or
+  // Escape closes it
   await more.click();
-  await page.getByRole('button', { name: /^(Dark|Light) mode$/ }).click();
+  const dark = panel.getByRole('button', { name: 'Dark' });
+  const light = panel.getByRole('button', { name: 'Light' });
+  await light.click();
+  await expect(light).toHaveAttribute('aria-pressed', 'true');
+  await dark.click();
+  await expect(dark).toHaveAttribute('aria-pressed', 'true');
+  await expect(light).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(panel).toBeVisible();
   await page.mouse.click(2, 400); // the page's edge, by the lists
   await expect(panel).toBeHidden();
