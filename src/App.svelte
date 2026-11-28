@@ -141,7 +141,8 @@
     </div>
   </div>
 
-  <main style:--sticky-top="{barHeight}px">
+  <!-- 1px under the bar: its height has a fraction, rounded here, which left a gap -->
+  <main style:--sticky-top="{Math.max(0, barHeight - 1)}px">
     {#each BUCKETS as bucket (bucket)}
       <BucketList
         {bucket}
