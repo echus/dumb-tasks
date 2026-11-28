@@ -42,7 +42,7 @@
 
 <svelte:window onclick={onwindowclick} {onkeydown} />
 
-<div bind:this={menu}>
+<div class="app-menu" bind:this={menu}>
   <button class="icon-button" aria-label="More" title="More" aria-expanded={open} onclick={toggle}>
     <Icon svg={ui.more} size={18} />
   </button>
@@ -91,6 +91,12 @@
 </div>
 
 <style>
+  /* A little room at the header's right edge. The panel still lines up with the lists: it is
+     placed against the whole button row (App), which this margin is inside of */
+  .app-menu {
+    margin-right: 6px;
+  }
+
   /* Like the other header buttons (UndoButton, SyncMenu) */
   .icon-button {
     display: grid;
