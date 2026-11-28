@@ -12,10 +12,13 @@
 
   type Option = 'drive' | 'webdav' | 'manual';
 
-  const OPTIONS: { id: Option; label: string }[] = [
-    ...(sync.driveAvailable ? [{ id: 'drive' as const, label: 'Google Drive' }] : []),
-    { id: 'webdav', label: 'WebDAV' },
-    { id: 'manual', label: 'Manual' },
+  // Short names, with icons, so all three fit the switch on a narrow phone
+  const OPTIONS: { id: Option; label: string; title: string; icon: string }[] = [
+    ...(sync.driveAvailable
+      ? [{ id: 'drive' as const, label: 'GDrive', title: 'Google Drive', icon: ui.googleDrive }]
+      : []),
+    { id: 'webdav', label: 'WebDAV', title: 'WebDAV', icon: ui.server },
+    { id: 'manual', label: 'Manual', title: 'Save and restore a backup file', icon: ui.file },
   ];
 
   let picked = $state<Option | null>(null);
@@ -34,7 +37,8 @@
         role="tab"
         aria-selected={shown === option.id}
         aria-controls="sync-option"
-        onclick={() => (picked = option.id)}>{option.label}</button
+        title={option.title}
+        onclick={() => (picked = option.id)}><Icon svg={option.icon} size={13} />{option.label}</button
       >
     {/each}
   </div>

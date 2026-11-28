@@ -25,6 +25,9 @@ export { default as feedback } from '@phosphor-icons/core/assets/bold/envelope-s
 export { default as privacy } from '@phosphor-icons/core/assets/bold/lock-simple-bold.svg?raw';
 export { default as more } from '@phosphor-icons/core/assets/bold/dots-three-vertical-bold.svg?raw';
 export { default as trash } from '@phosphor-icons/core/assets/bold/trash-bold.svg?raw';
+export { default as googleDrive } from '@phosphor-icons/core/assets/bold/google-drive-logo-bold.svg?raw';
+export { default as server } from '@phosphor-icons/core/assets/bold/hard-drives-bold.svg?raw';
+export { default as file } from '@phosphor-icons/core/assets/bold/file-arrow-down-bold.svg?raw';
 export { default as calendarX } from '@phosphor-icons/core/assets/bold/calendar-x-bold.svg?raw';
 export { default as move } from '@phosphor-icons/core/assets/bold/arrows-down-up-bold.svg?raw';
 

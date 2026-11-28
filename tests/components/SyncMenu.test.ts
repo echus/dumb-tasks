@@ -198,8 +198,8 @@ describe('the sync section', () => {
   it('has a pill for each way to keep tasks, and opens on Drive', async () => {
     google.clientId = 'client-id';
     await openMenu();
-    expect(pills()).toEqual(['Google Drive', 'WebDAV', 'Manual']);
-    expect(chosen()).toBe('Google Drive');
+    expect(pills()).toEqual(['GDrive', 'WebDAV', 'Manual']);
+    expect(chosen()).toBe('GDrive');
 
     click('Manual');
     expect(chosen()).toBe('Manual');
