@@ -232,7 +232,7 @@
       onclick={complete}
     >
       <span class="task-glyph">{task.icon ?? PLAIN_ICON}</span>
-      <span class="done-glyph"><Icon svg={ui.check} size={16} /></span>
+      <span class="done-glyph"><Icon svg={ui.check} size={14} /></span>
     </button>
 
     <!-- The text, and under it how far off its deadline is. Outside the text, so it stays while
@@ -397,17 +397,17 @@
     flex: none;
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
-    /* Centred on the first line's lowercase letters: (46px - 28px) / 2, and 1.5px lower,
+    width: 24px;
+    height: 24px;
+    /* Centred on the first line's lowercase letters: (46px - 24px) / 2, and 1.5px lower,
        as the middle of Inter's x-height sits below the middle of the line */
-    margin-top: 10.5px;
+    margin-top: 12.5px;
     padding: 0;
     border: none;
     border-radius: 50%;
     background: color-mix(in srgb, var(--circle) var(--circle-tint), var(--tint-base));
     color: var(--muted);
-    font-size: 15px;
+    font-size: 13px;
     line-height: 1;
     cursor: pointer;
   }

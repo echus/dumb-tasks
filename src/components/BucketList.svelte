@@ -154,7 +154,7 @@
   .spinner {
     width: 14px;
     height: 14px;
-    margin: 0 7px; /* centred under the add row's 28px circle */
+    margin: 0 5px; /* centred under the add row's 24px circle */
     border: 2px solid currentColor;
     border-right-color: transparent;
     border-radius: 50%;

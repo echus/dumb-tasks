@@ -31,7 +31,7 @@
 
 <form onsubmit={submit}>
   <!-- A label, so clicking the + puts the cursor in the field -->
-  <label class="icon" for="add-{bucket}" aria-hidden="true"><Icon svg={ui.plus} size={14} /></label>
+  <label class="icon" for="add-{bucket}" aria-hidden="true"><Icon svg={ui.plus} size={12} /></label>
   <input
     id="add-{bucket}"
     bind:this={input}
@@ -71,8 +71,8 @@
     flex: none;
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     translate: 0 1.5px; /* on the middle of the lowercase letters, like a task's circle (TaskRow) */
     border-radius: 50%;
     box-shadow: inset 0 0 0 1px var(--border-strong);
