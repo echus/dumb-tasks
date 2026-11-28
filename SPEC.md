@@ -243,9 +243,19 @@ A missed deadline is better than a made-up one.
 
 ### Deadline line
 
-A line under the task text says how far off the deadline is and its date, e.g. "3 days · Tue
-1 Dec". The date is in the device language's order and gets the year only when it is not this
-year's.
+A line under the task text says how far off the deadline is, then its date as exactly as that
+distance needs. The count comes first so the soonest is plain without knowing today's weekday.
+
+| How far | Line |
+| --- | --- |
+| Today, 1 day | `Today`, `Tomorrow` |
+| Under a week | `4 days · Thursday` - the weekday alone cannot be the wrong one |
+| Under four weeks | `8 days · Fri 11 Dec` |
+| Further | `32 days · 31 Dec`, with the year past 300 days |
+| Overdue | `2 days overdue · Thursday` - the same rules going back |
+
+- No "this" or "next" Friday - people read them differently
+- Dates in the device language's order
 
 The colour is a gradient over `HEAT_HORIZON` (10 days). Days in between get a mix of the two
 nearest colours.

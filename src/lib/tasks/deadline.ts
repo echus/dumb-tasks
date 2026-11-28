@@ -92,24 +92,34 @@ export function daysUntil(deadline: string, today: Date = new Date()): number {
   return Math.round((target - now) / 86_400_000);
 }
 
-/** How far off a deadline is, for the line under a task: "3 days", "Today", "2 days overdue". */
-export function describeDeadline(deadline: string, today: Date = new Date()): string {
+/**
+ * The line under a task with a deadline: how far off it is, then its date as exactly as that
+ * distance needs. The count comes first on every line, so the soonest is plain without
+ * knowing what day it is. Within a week (either way) the weekday alone, in full, as it can't
+ * be the wrong one; up to four weeks the weekday and date; further out the date alone. No
+ * "this" or "next" Friday, which people read differently. Dates follow the device language.
+ *
+ *   Today | Tomorrow | 4 days · Thursday | 8 days · Fri 11 Dec | 32 days · 31 Dec |
+ *   2 days overdue · Thursday
+ */
+export function describeDeadline(deadline: string, today: Date = new Date(), locale?: string): string {
   const n = daysUntil(deadline, today);
   if (n === 0) return 'Today';
   if (n === 1) return 'Tomorrow';
-  if (n > 1) return `${n} days`;
-  if (n === -1) return '1 day overdue';
-  return `${-n} days overdue`;
+  const days = Math.abs(n) === 1 ? '1 day' : `${Math.abs(n)} days`;
+  return `${n > 0 ? days : `${days} overdue`} · ${deadlineDate(deadline, today, locale)}`;
 }
 
-/**
- * The deadline's date, short, in the order the device's language puts it: "Tue 1 Dec", or
- * "Tue, Dec 1" in American English. With the year only when it isn't this year's.
- */
+/** The date part: "Thursday", "Fri 11 Dec" or "31 Dec", by how far off it is (see describeDeadline). */
 export function deadlineDate(deadline: string, today: Date = new Date(), locale?: string): string {
   const [y, m, d] = deadline.split('-').map(Number);
-  const options: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' };
-  if (y !== today.getFullYear()) options.year = 'numeric';
+  const away = Math.abs(daysUntil(deadline, today));
+  const options: Intl.DateTimeFormatOptions =
+    away < 7
+      ? { weekday: 'long' }
+      : away < 28
+        ? { weekday: 'short', day: 'numeric', month: 'short' }
+        : { day: 'numeric', month: 'short', ...(away > 300 && { year: 'numeric' }) };
   return new Intl.DateTimeFormat(locale, options).format(new Date(y, m - 1, d));
 }
 

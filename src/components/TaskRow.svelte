@@ -2,7 +2,7 @@
   import { tick } from 'svelte';
   import BucketName from './BucketName.svelte';
   import Icon from './Icon.svelte';
-  import { daysUntil, deadlineDate, deadlineHeat, describeDeadline } from '$lib/tasks/deadline';
+  import { daysUntil, deadlineHeat, describeDeadline } from '$lib/tasks/deadline';
   import { PLAIN_ICON } from '$lib/tasks/circle-colours';
   import * as ui from '$lib/ui/icons';
   import { completeTask, deleteTask, derive, dismissDeadline, editText, moveTask, shiftTask } from '$lib/tasks/tasks';
@@ -279,7 +279,7 @@
           class="due"
           class:overdue={daysUntil(shown.deadline.date, clock.now) < 0}
           style:--heat={deadlineHeat(shown.deadline.date, clock.now)}
-          >{describeDeadline(shown.deadline.date, clock.now)} · {deadlineDate(shown.deadline.date, clock.now)}</span
+          >{describeDeadline(shown.deadline.date, clock.now)}</span
         >
       {/if}
     </div>

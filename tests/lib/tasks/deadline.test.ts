@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysUntil, deadlineDate, deadlineHeat, describeDeadline, parseDeadline } from '$lib/tasks/deadline';
+import { daysUntil, deadlineHeat, describeDeadline, parseDeadline } from '$lib/tasks/deadline';
 
 // Monday 26 October 2026
 const ref = new Date(2026, 9, 26, 10, 0);
@@ -80,24 +80,27 @@ describe('describeDeadline', () => {
     expect(daysUntil('2026-10-27', lateEvening)).toBe(1);
   });
 
+  // ref is Monday 26 October 2026
   it.each([
     ['2026-10-26', 'Today'],
     ['2026-10-27', 'Tomorrow'],
-    ['2026-10-29', '3 days'],
-    ['2026-10-25', '1 day overdue'],
-    ['2026-10-24', '2 days overdue'],
+    ['2026-10-30', '4 days · Friday'], // within a week: the weekday alone, in full
+    ['2026-11-01', '6 days · Sunday'],
+    ['2026-11-02', '7 days · Mon 2 Nov'], // a week or more: weekday and date
+    ['2026-11-22', '27 days · Sun 22 Nov'],
+    ['2026-11-23', '28 days · 23 Nov'], // four weeks or more: the date alone
+    ['2027-01-08', '74 days · 8 Jan'], // next year, but soon: no year
+    ['2027-10-01', '340 days · 1 Oct 2027'], // far off: with the year
+    ['2026-10-25', '1 day overdue · Sunday'], // the same, going back
+    ['2026-10-24', '2 days overdue · Saturday'],
+    ['2026-10-12', '14 days overdue · Mon 12 Oct'],
   ])('%s → %s', (deadline, label) => {
-    expect(describeDeadline(deadline, ref)).toBe(label);
+    expect(describeDeadline(deadline, ref, 'en-GB')).toBe(label);
   });
-});
 
-describe('deadlineDate', () => {
-  it.each([
-    ['en-GB', '2026-12-01', 'Tue 1 Dec'],
-    ['en-US', '2026-12-01', 'Tue, Dec 1'],
-    ['en-GB', '2027-01-08', 'Fri, 8 Jan 2027'], // another year: with the year
-  ])('%s %s → %s', (locale, deadline, label) => {
-    expect(deadlineDate(deadline, ref, locale)).toBe(label);
+  it('puts the date in the order of the device language', () => {
+    expect(describeDeadline('2026-11-02', ref, 'en-US')).toBe('7 days · Mon, Nov 2');
+    expect(describeDeadline('2026-11-23', ref, 'en-US')).toBe('28 days · Nov 23');
   });
 });
 

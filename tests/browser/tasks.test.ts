@@ -104,10 +104,10 @@ test('moves a task, drops its deadline and deletes it from its menu', async ({ p
   await menu.getByRole('menuitem', { name: 'Move to Week' }).click();
   await expect(page.locator('#panel-week').getByText('Water the basil')).toBeVisible();
 
-  await expect(row.getByText(/^Tomorrow · /)).toBeVisible(); // the deadline, under the text
+  await expect(row.getByText('Tomorrow', { exact: true })).toBeVisible(); // the deadline, under the text
   await openMenu();
   await menu.getByRole('menuitem', { name: 'Remove deadline' }).click();
-  await expect(row.getByText(/^Tomorrow · /)).toBeHidden();
+  await expect(row.getByText('Tomorrow', { exact: true })).toBeHidden();
   await openMenu();
   await expect(menu.getByRole('menuitem', { name: 'Remove deadline' })).toHaveCount(0); // no date left to remove
 
