@@ -313,20 +313,27 @@
           onkeydown={menuKeys}
         >
           {#if shown.deadline}
-            <button role="menuitem" onclick={removeDeadline}>Remove deadline</button>
+            <button role="menuitem" class="with-icon" onclick={removeDeadline}>
+              <span class="item-icon"><Icon svg={ui.calendarX} size={14} /></span>Remove deadline
+            </button>
           {/if}
-          <button role="menuitem" onclick={remove}>Delete</button>
+          <button role="menuitem" class="with-icon" onclick={remove}>
+            <span class="item-icon"><Icon svg={ui.x} size={14} /></span>Delete
+          </button>
           <hr />
           <!-- Dragging is the usual way to move a task, so the lists are a step further in -->
           <button role="menuitem" class="sub" aria-expanded={moving} onclick={() => showMoves(!moving)}>
-            Move to<span class="caret" class:open={moving}><Icon svg={ui.caretRight} size={10} /></span>
+            <span class="with-icon"><span class="item-icon"><Icon svg={ui.move} size={14} /></span>Move to</span
+            ><span class="caret" class:open={moving}><Icon svg={ui.caretRight} size={10} /></span>
           </button>
           {#if moving}
-            {#each BUCKETS.filter((b) => b !== task.bucket) as bucket (bucket)}
-              <button role="menuitem" class="bucket" aria-label="Move to {BUCKET_LABELS[bucket]}" onclick={() => moveTo(bucket)}
-                ><BucketName {bucket} aligned /></button
-              >
-            {/each}
+            <div class="buckets" role="group" aria-label="Move to">
+              {#each BUCKETS.filter((b) => b !== task.bucket) as bucket (bucket)}
+                <button role="menuitem" class="bucket" aria-label="Move to {BUCKET_LABELS[bucket]}" onclick={() => moveTo(bucket)}
+                  ><BucketName {bucket} aligned /></button
+                >
+              {/each}
+            </div>
           {/if}
         </div>
       </span>
@@ -665,6 +672,18 @@
   }
 
   /* Its arrow at the end, muted, turned down while the lists show */
+  /* An icon before the words, muted, as on the header's menu (AppMenu) */
+  .menu .with-icon {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .item-icon {
+    display: inline-grid;
+    color: var(--muted);
+  }
+
   .menu .sub {
     display: flex;
     align-items: center;
@@ -688,9 +707,22 @@
     }
   }
 
-  /* Set in under "Move to", the names lined up (BucketName, aligned) */
+  /* At the right, under the arrow that opened them. The names share one column, as wide as
+     the longest, so they line up with their icons over each other (BucketName, aligned); each
+     row still spans the menu, for its highlight. */
+  .buckets {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+
   .menu .bucket {
-    padding-left: 20px;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+
+  .bucket > :global(.name) {
+    grid-column: 2;
   }
 
   .menu hr {
