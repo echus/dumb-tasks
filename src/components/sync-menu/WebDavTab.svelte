@@ -94,7 +94,9 @@
   </form>
 {:else}
   <p>Sync tasks to your server through WebDAV.</p>
-  <button class="action" onclick={() => (formOpen = true)}>Connect WebDAV</button>
+  <div class="actions">
+    <button class="action" onclick={() => (formOpen = true)}>Connect WebDAV</button>
+  </div>
 {/if}
 {#if showError}
   <p class="error">{sync.error}</p>

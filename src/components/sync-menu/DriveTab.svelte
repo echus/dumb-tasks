@@ -27,13 +27,15 @@
   <p>Disconnect WebDAV to sync with Google Drive.</p>
 {:else}
   <p>Sync your tasks with Google Drive to see them across all your devices.</p>
-  <button
-    class="action"
-    onclick={() => {
-      ontry();
-      connectDrive();
-    }}>Connect Google Drive</button
-  >
+  <div class="actions">
+    <button
+      class="action"
+      onclick={() => {
+        ontry();
+        connectDrive();
+      }}>Connect Google Drive</button
+    >
+  </div>
 {/if}
 {#if showError}
   <p class="error">{sync.error}</p>

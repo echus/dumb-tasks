@@ -301,6 +301,7 @@ input {
 }
 
 .action:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 5%, var(--raised));
   box-shadow:
     0 0 0 1px var(--glow-ring),
     0 2px 5px rgb(0 0 0 / 0.18);

@@ -138,7 +138,9 @@
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 30%, transparent);
   }
 
+  /* The buttons centred at the bottom */
   .panel :global(.actions) {
+    justify-content: center;
     margin-top: 4px;
   }
 
