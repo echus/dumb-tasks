@@ -19,9 +19,6 @@
   }
 
   let { bucket, active, loading, retrying, tasks, done }: Props = $props();
-
-  // Nothing under the "add a task" row: its divider would lie on the list's bottom edge
-  const empty = $derived(!loading && tasks.length === 0 && done.length === 0);
 </script>
 
 <section
@@ -31,8 +28,8 @@
 >
   <h2 id="heading-{bucket}"><BucketName {bucket} /></h2>
 
-  <div class="list" class:empty>
-    <!-- Scrolls on desktop, under the list's edge (.list::before) so that stays put -->
+  <div class="list">
+    <!-- Scrolls on desktop, inside the list's edge (a border), so that stays put -->
     <div class="scroll">
       <!-- New tasks land at the top of a list, so the row to write one sits there -->
       <AddTask {bucket} autofocus={bucket === 'today'} disabled={loading} />
@@ -86,28 +83,18 @@
 
   /* clip, not hidden: hidden would make the list a scroll box, and on phones the sticky add
      row would stick inside it instead of to the page */
+  /* The thin edge is a border: outside the rows, so neither they nor the sticky add row can
+     cover it. An edge drawn over the list instead came out wrong at the bottom of an empty
+     list on some screens, till something else made the page redraw. */
   .list {
     position: relative;
-    isolation: isolate; /* keeps the edge's z-index inside, so it scrolls under the phone tabs */
+    isolation: isolate; /* keeps the sticky add row's z-index inside, so it scrolls under the phone tabs */
     overflow: clip;
+    border: 1px solid var(--glow-ring);
     border-radius: var(--radius);
     background: var(--surface);
   }
 
-  .empty :global(form) {
-    box-shadow: none;
-  }
-
-  /* The thin edge, drawn on top so rows and dividers don't cover it */
-  .list::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 2; /* above the sticky add row too */
-    border-radius: inherit;
-    box-shadow: inset 0 0 0 1px var(--glow-ring);
-    pointer-events: none;
-  }
 
   /* Below desktop width the buckets are tabs: only the selected one shows, and the tab
      already names it. */
