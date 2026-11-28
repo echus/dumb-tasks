@@ -6,15 +6,15 @@
 
   // Small print under the lists: who made the app, where to send feedback, the privacy page
   // (which Google expects the homepage to link to) and which version this is (to check a
-  // device has updated). Self-hosted builds (no Drive) have no privacy page (see
-  // vite.config.ts), and their feedback goes to GitHub, as the README says.
+  // device has updated, without a click). Self-hosted builds (no Drive) have no privacy page
+  // (see vite.config.ts), and their feedback goes to GitHub, as the README says.
 
   const VERSION = `version ${__COMMIT__}${import.meta.env.DEV ? ' (dev)' : ''}`;
-  // Only of use when checking a device has updated, so behind a small icon
-  let showVersion = $state(false);
-  // The last time the browser failed to open the database, if ever (see noteFault). Read when
-  // the version opens: a failure can come after the page did
-  const fault = $derived(showVersion ? lastFault() : null);
+  // The last time the browser failed to open the database, if ever (see noteFault), from a
+  // click on the version. Never cleared, so not shown unasked. Read on the click: a failure
+  // can come after the page loaded.
+  let showFault = $state(false);
+  const fault = $derived(showFault ? (lastFault() ?? 'none') : null);
 </script>
 
 <footer>
@@ -27,15 +27,9 @@
       <a href="/privacy"><Icon svg={ui.privacy} size={11} />privacy</a>
     </span>
   {/if}
-  <span class="version">
-    <button
-      aria-label={showVersion ? 'Hide version' : 'Show version'}
-      aria-expanded={showVersion}
-      title={VERSION}
-      onclick={() => (showVersion = !showVersion)}><Icon svg={ui.info} size={13} /></button
-    >
-    {#if showVersion}{VERSION}{/if}
-  </span>
+  <button class="version" aria-expanded={showFault} title="Show the last database fault" onclick={() => (showFault = !showFault)}
+    >{VERSION}</button
+  >
   {#if fault}<span class="fault">last database fault: {fault}</span>{/if}
 </footer>
 
@@ -86,24 +80,15 @@
 
   /* Only there to check a device has updated, so barely there */
   .version {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    color: color-mix(in srgb, var(--muted) 45%, transparent);
-  }
-
-  /* Padded out past the icon, so it is not too fiddly to tap */
-  .version button {
-    display: grid;
-    margin: -6px;
-    padding: 6px;
+    padding: 0;
     border: none;
     background: none;
-    color: inherit;
+    color: color-mix(in srgb, var(--muted) 45%, transparent);
+    font-size: inherit;
     cursor: pointer;
   }
 
-  .version button:hover {
+  .version:hover {
     color: var(--text);
   }
 

@@ -107,8 +107,12 @@ test('says the tasks are loading while the first open answers late, then opens a
   await expect(added).toBeVisible();
   await expect(task).toBeVisible();
 
-  // What went wrong is kept, as the app got over it unseen
-  await page.getByRole('button', { name: 'Show version' }).click();
+  // What went wrong is kept, as the app got over it unseen, and shows from a click on the
+  // version, which is always there
+  const version = page.getByRole('button', { name: /^version / });
+  await expect(version).toBeVisible();
+  await expect(page.getByText(/last database fault/)).toBeHidden();
+  await version.click();
   await expect(page.getByText(/last database fault: .*No answer from the database in 3 seconds/)).toBeVisible();
 });
 
@@ -126,7 +130,7 @@ for (const mode of ['fail', 'hang']) {
     await expect(page.getByRole('button', { name: 'Sync and backup' })).toBeHidden(); // nor a sync that looks off
     await expect(page.getByRole('link', { name: 'dumb tasks' })).toBeVisible();
     await expect(page.getByText(mode === 'fail' ? /^InvalidStateError: The backing store/ : /^Error: No answer from the database/)).toBeVisible();
-    await page.getByRole('button', { name: 'Show version' }).click();
+    await page.getByRole('button', { name: /^version / }).click();
     await expect(
       page.getByText(mode === 'fail' ? /last database fault: .*InvalidStateError: The backing store/ : /last database fault: .*No answer/),
     ).toBeVisible();

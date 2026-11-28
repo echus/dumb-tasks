@@ -21,7 +21,6 @@ export { default as redo } from '@phosphor-icons/core/assets/bold/arrow-u-up-rig
 export { default as enter } from '@phosphor-icons/core/assets/bold/arrow-elbow-down-left-bold.svg?raw';
 export { default as install } from '@phosphor-icons/core/assets/bold/device-mobile-bold.svg?raw';
 export { default as heart } from '@phosphor-icons/core/assets/bold/heart-bold.svg?raw';
-export { default as info } from '@phosphor-icons/core/assets/bold/info-bold.svg?raw';
 export { default as feedback } from '@phosphor-icons/core/assets/bold/envelope-simple-bold.svg?raw';
 export { default as privacy } from '@phosphor-icons/core/assets/bold/lock-simple-bold.svg?raw';
 export { default as more } from '@phosphor-icons/core/assets/bold/dots-three-vertical-bold.svg?raw';
