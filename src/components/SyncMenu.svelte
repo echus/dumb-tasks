@@ -112,28 +112,22 @@
 
   /* The panel's own look is in app.css (.menu-panel), shared with AppMenu */
 
-  .panel :global(.account) {
-    color: var(--text);
-    margin-bottom: 2px;
-    overflow-wrap: anywhere;
-  }
-
   .panel :global(label) {
     display: grid;
     gap: 4px;
     margin-bottom: 10px;
     color: var(--muted);
-    font-size: 0.9em;
+    font-size: 0.8rem;
   }
 
-  /* Outlined like the buttons. 16px, so phones don't zoom in on focus */
+  /* Filled and rounded like the switch's track, with a light ring while typing in it. 16px,
+     so phones don't zoom in on focus */
   .panel :global(input) {
     min-width: 0;
-    padding: 6px 8px;
+    padding: 7px 12px;
     border: none;
-    border-radius: var(--radius);
-    background: none;
-    box-shadow: inset 0 0 0 1px var(--border-strong);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--text) 6%, transparent);
     color: var(--text);
     font: inherit;
     font-size: 16px;
@@ -141,7 +135,11 @@
 
   .panel :global(input:focus) {
     outline: none;
-    box-shadow: inset 0 0 0 1px var(--accent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 30%, transparent);
+  }
+
+  .panel :global(.actions) {
+    margin-top: 4px;
   }
 
   .panel :global(.nowrap) {

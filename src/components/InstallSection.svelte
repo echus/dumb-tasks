@@ -27,7 +27,7 @@
     {:else if install.way === 'prompt'}
       <p>Install Dumb Tasks as an app on this device to use it offline.</p>
       <div class="actions">
-        <button class="action" onclick={promptInstall}>Install</button>
+        <button class="action main" onclick={promptInstall}>Install</button>
       </div>
     {:else if install.way}
       <p>{STEPS[install.way]}</p>

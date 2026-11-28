@@ -30,7 +30,6 @@
 </script>
 
 <section>
-  <h2><span class="icon"><Icon svg={ui.sync} size={14} /></span>Sync</h2>
   <div class="switch services" role="tablist" aria-label="Sync with">
     {#each OPTIONS as option (option.id)}
       <button
