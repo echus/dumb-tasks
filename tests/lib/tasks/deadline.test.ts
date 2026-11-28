@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysUntil, deadlineHeat, describeDeadline, parseDeadline } from '$lib/tasks/deadline';
+import { daysUntil, deadlineDate, deadlineHeat, describeDeadline, parseDeadline } from '$lib/tasks/deadline';
 
 // Monday 26 October 2026
 const ref = new Date(2026, 9, 26, 10, 0);
@@ -81,13 +81,23 @@ describe('describeDeadline', () => {
   });
 
   it.each([
-    ['2026-10-26', 'due today'],
-    ['2026-10-27', 'due tomorrow'],
-    ['2026-10-29', '3 days left'],
+    ['2026-10-26', 'Today'],
+    ['2026-10-27', 'Tomorrow'],
+    ['2026-10-29', '3 days'],
     ['2026-10-25', '1 day overdue'],
     ['2026-10-24', '2 days overdue'],
   ])('%s → %s', (deadline, label) => {
     expect(describeDeadline(deadline, ref)).toBe(label);
+  });
+});
+
+describe('deadlineDate', () => {
+  it.each([
+    ['en-GB', '2026-12-01', 'Tue 1 Dec'],
+    ['en-US', '2026-12-01', 'Tue, Dec 1'],
+    ['en-GB', '2027-01-08', 'Fri, 8 Jan 2027'], // another year: with the year
+  ])('%s %s → %s', (locale, deadline, label) => {
+    expect(deadlineDate(deadline, ref, locale)).toBe(label);
   });
 });
 

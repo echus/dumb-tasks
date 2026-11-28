@@ -218,8 +218,8 @@ an upgrade.
 ## Deadlines
 
 ```
-src/lib/tasks/deadline.ts       parser and deadlineHeat
-src/components/TaskRow.svelte   badge colours
+src/lib/tasks/deadline.ts       parser, wording and deadlineHeat
+src/components/TaskRow.svelte   the deadline line and its colours
 ```
 
 ### Parsing
@@ -241,17 +241,21 @@ A missed deadline is better than a made-up one.
 | "by 12th" | Yes | Ordinal after a trigger word |
 | "3d printing" | No | Length with no trigger word |
 
-### Badge colours
+### Deadline line
+
+A line under the task text says how far off the deadline is and its date, e.g. "3 days · Tue
+1 Dec". The date is in the device language's order and gets the year only when it is not this
+year's.
 
 The colour is a gradient over `HEAT_HORIZON` (10 days). Days in between get a mix of the two
 nearest colours.
 
-| Time left | Badge |
+| Time left | Colour |
 | --- | --- |
-| 10 days or more | Green outline |
-| 5 days | Yellow outline |
-| Due today | Red outline |
-| Overdue | Filled dark red with white text |
+| 10 days or more | Green |
+| 5 days | Yellow |
+| Due today | Red |
+| Overdue | A deeper red - darker on light lists, lighter on dark ones |
 
 ## Icons
 

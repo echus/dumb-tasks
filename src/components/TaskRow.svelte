@@ -2,7 +2,7 @@
   import { tick } from 'svelte';
   import BucketName from './BucketName.svelte';
   import Icon from './Icon.svelte';
-  import { daysUntil, deadlineHeat, describeDeadline } from '$lib/tasks/deadline';
+  import { daysUntil, deadlineDate, deadlineHeat, describeDeadline } from '$lib/tasks/deadline';
   import { PLAIN_ICON } from '$lib/tasks/circle-colours';
   import * as ui from '$lib/ui/icons';
   import { completeTask, deleteTask, derive, dismissDeadline, editText, moveTask, shiftTask } from '$lib/tasks/tasks';
@@ -34,17 +34,6 @@
     saved = null;
   });
 
-  // Split the text around the parsed deadline phrase so it can be underlined.
-  const parts = $derived.by(() => {
-    const phrase = shown.deadline?.phrase;
-    const i = phrase ? shown.text.indexOf(phrase) : -1;
-    if (!phrase || i < 0) return { before: shown.text, phrase: '', after: '' };
-    return {
-      before: shown.text.slice(0, i),
-      phrase,
-      after: shown.text.slice(i + phrase.length),
-    };
-  });
 
   function startEdit(e: MouseEvent) {
     // The caret goes where the click landed, as in any text field
@@ -246,50 +235,51 @@
       <span class="done-glyph"><Icon svg={ui.check} size={16} /></span>
     </button>
 
-    {#if editing}
-      <textarea
-        class="edit"
-        rows="1"
-        bind:value={draft}
-        use:focusInput
-        aria-label="Task"
-        enterkeyhint="done"
-        oninput={typed}
-        onkeydown={(e) => {
-          if (e.key === 'Enter' && !e.isComposing) {
-            e.preventDefault();
-            saveEdit();
-          }
-          if (e.key === 'Escape') cancelEdit();
-        }}
-        onblur={saveEdit}
-      ></textarea>
-    {:else}
-      <button
-        class="text"
-        aria-label="Edit {shown.text}"
-        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-        bind:this={textButton}
-        onclick={startEdit}
-      >
-        <span class="words" bind:this={words}
-          >{parts.before}{#if parts.phrase}<span class="phrase">{parts.phrase}</span>{/if}{parts.after}</span
+    <!-- The text, and under it how far off its deadline is. Outside the text, so it stays while
+         the text is edited. -->
+    <div class="body" class:has-due={shown.deadline !== null}>
+      {#if editing}
+        <textarea
+          class="edit"
+          rows="1"
+          bind:value={draft}
+          use:focusInput
+          aria-label="Task"
+          enterkeyhint="done"
+          oninput={typed}
+          onkeydown={(e) => {
+            if (e.key === 'Enter' && !e.isComposing) {
+              e.preventDefault();
+              saveEdit();
+            }
+            if (e.key === 'Escape') cancelEdit();
+          }}
+          onblur={saveEdit}
+        ></textarea>
+      {:else}
+        <button
+          class="text"
+          aria-label="Edit {shown.text}"
+          aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+          bind:this={textButton}
+          onclick={startEdit}
         >
-      </button>
-    {/if}
-
-    <!-- One fixed spot at the right: the deadline badge, swapped on hover for the menu
-         button. Badges line up down a list and long text wraps before them. -->
-    <span class="end">
+          <span class="words" bind:this={words}>{shown.text}</span>
+        </button>
+      {/if}
       {#if shown.deadline}
         <span
-          class="badge"
+          class="due"
           class:overdue={daysUntil(shown.deadline.date, clock.now) < 0}
           style:--heat={deadlineHeat(shown.deadline.date, clock.now)}
+          >{describeDeadline(shown.deadline.date, clock.now)} · {deadlineDate(shown.deadline.date, clock.now)}</span
         >
-          {describeDeadline(shown.deadline.date, clock.now)}
-        </span>
       {/if}
+    </div>
+
+    <!-- The menu button, at the right. Its room is kept while it's hidden, so text doesn't
+         rewrap on hover. -->
+    <span class="end">
       <span class="actions">
         <button
           aria-label="Task menu"
@@ -351,7 +341,7 @@
     touch-action: pan-y pinch-zoom;
   }
 
-  /* Red like an overdue badge, with the word at the right, where the row uncovers it first */
+  /* Deep red, with the word at the right, where the row uncovers it first */
   .swipe-strip {
     position: absolute;
     inset: 0;
@@ -529,19 +519,24 @@
     cursor: text;
   }
 
-  .phrase {
-    text-decoration: underline;
-    text-decoration-color: var(--muted);
-    text-decoration-style: dotted;
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 4px;
+  /* A deadline: on a line of its own under the text, which gives up its bottom room for it.
+     Shades from green with plenty of time, through yellow, to red when it's due: --heat
+     (0 → 1) runs green → yellow over its first half and yellow → red over its second.
+     Overdue is a step deeper than due today: darker on white, lighter on the dark lists. */
+  .body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
   }
 
-  /* Shades from green with plenty of time, through yellow, to red when it's due: --heat
-     (0 → 1) runs green → yellow over its first half and yellow → red over its second.
-     Upcoming ones are just an outline, so they don't compete with the icon circles;
-     overdue is filled dark red with light text, the one that should catch the eye. */
-  .badge {
+  .has-due .text,
+  .has-due .edit {
+    margin-bottom: 0;
+    padding-bottom: 5px;
+  }
+
+  .due {
     --ink: color-mix(
       in oklch,
       var(--due-soon-ink) clamp(0%, (var(--heat) * 2 - 1) * 100%, 100%),
@@ -551,21 +546,15 @@
         var(--due-later-ink)
       )
     );
-    padding: 0 8px;
-    border: 1px solid var(--ink);
-    border-radius: 999px; /* a pill, round like the icon circles */
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.6;
-    text-transform: lowercase;
-    white-space: nowrap;
+    padding-bottom: 11px;
     color: var(--ink);
+    font-size: 0.8em;
+    font-weight: 600;
+    line-height: 1.4;
   }
 
-  .badge.overdue {
-    border-color: transparent;
-    background: color-mix(in srgb, var(--due-soon) 85%, black);
-    color: #ffffff;
+  .due.overdue {
+    color: color-mix(in oklch, var(--due-soon-ink) 70%, var(--text));
   }
 
   /* Sits exactly where the text was and wraps the same way (see .text), so clicking in
@@ -588,7 +577,6 @@
     outline: none;
   }
 
-  /* Badge and menu button share one grid cell, so the spot keeps its size whichever is showing */
   .end {
     flex: none;
     align-self: center;
@@ -599,12 +587,6 @@
 
   .end > * {
     grid-area: 1 / 1;
-  }
-
-  li:not(.dragging):hover .badge,
-  li:not(.dragging):focus-within .badge,
-  li.menu-open .badge {
-    visibility: hidden;
   }
 
   /* The menu button, shown on hover (or while the task is open on touch screens) */

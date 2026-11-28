@@ -13,7 +13,7 @@ export const BUCKET_LABELS: Record<Bucket, string> = {
 // is always the same (merge tie-breaks compare JSON).
 export interface Deadline {
   date: string; // YYYY-MM-DD
-  phrase: string | null; // where in the text it was parsed from (underlined); null if the AI set it
+  phrase: string | null; // where in the text it was parsed from; null if the AI set it
 }
 
 export function makeDeadline(date: string, phrase: string | null): Deadline {

@@ -92,13 +92,25 @@ export function daysUntil(deadline: string, today: Date = new Date()): number {
   return Math.round((target - now) / 86_400_000);
 }
 
+/** How far off a deadline is, for the line under a task: "3 days", "Today", "2 days overdue". */
 export function describeDeadline(deadline: string, today: Date = new Date()): string {
   const n = daysUntil(deadline, today);
-  if (n === 0) return 'due today';
-  if (n === 1) return 'due tomorrow';
-  if (n > 1) return `${n} days left`;
+  if (n === 0) return 'Today';
+  if (n === 1) return 'Tomorrow';
+  if (n > 1) return `${n} days`;
   if (n === -1) return '1 day overdue';
   return `${-n} days overdue`;
+}
+
+/**
+ * The deadline's date, short, in the order the device's language puts it: "Tue 1 Dec", or
+ * "Tue, Dec 1" in American English. With the year only when it isn't this year's.
+ */
+export function deadlineDate(deadline: string, today: Date = new Date(), locale?: string): string {
+  const [y, m, d] = deadline.split('-').map(Number);
+  const options: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' };
+  if (y !== today.getFullYear()) options.year = 'numeric';
+  return new Intl.DateTimeFormat(locale, options).format(new Date(y, m - 1, d));
 }
 
 // Days out at which a badge has cooled all the way to green; it's yellow halfway there.
