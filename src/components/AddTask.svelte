@@ -58,11 +58,7 @@
     top: var(--sticky-top, 0px);
     z-index: 1;
     background: var(--surface);
-    /* The divider, on its own last pixel, which lies over the next row's divider (or, in an
-       empty list, past the list's edge, which clips it). Inside its own box, as a line just
-       outside a stuck row isn't always cleared when it goes away */
-    margin-bottom: -1px;
-    box-shadow: inset 0 -1px 0 var(--hairline);
+    box-shadow: 0 1px 0 var(--hairline); /* the divider, over the first task's, so it stays when stuck */
     display: flex;
     align-items: center;
     gap: 10px;
