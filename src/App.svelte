@@ -237,10 +237,14 @@
     border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, var(--bg));
   }
 
-  /* Side padding shrinks on narrow phones so all four tabs, icons included, fit */
+  /* An equal share of the width each, the name centred in it. Side padding shrinks on narrow
+     phones so all four tabs, icons included, fit */
   .tabs button {
     position: relative;
-    padding: 8px clamp(6px, (100vw - 300px) / 8, 12px) 7px;
+    flex: 1 1 0;
+    padding: 8px clamp(4px, (100vw - 300px) / 8, 12px) 7px;
+    text-align: center;
+    white-space: nowrap;
     border: none;
     background: none;
     color: var(--ink-faded);
