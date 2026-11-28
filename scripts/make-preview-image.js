@@ -41,7 +41,6 @@ const THEMES = {
     bg: 'whitesmoke',
     text: '#1b1c1f',
     muted: '#5f6269',
-    onText: '#ffffff',
     edge: '0 0 0 1px rgb(0 0 0 / 0.1)',
     // The README's screens: a darker backdrop, and a window bar (dots for buttons) on the desktop
     backdrop: '#e1e2e6',
@@ -53,8 +52,7 @@ const THEMES = {
     bg: '#000000',
     text: '#e3e4e6',
     muted: '#888b92',
-    onText: '#121314',
-    edge: '0 0 0 1px rgb(255 255 255 / 0.14), 0 0 48px rgb(255 255 255 / 0.08)',
+    edge: '0 0 0 1px rgb(255 255 255 / 0.14)',
     backdrop: '#1c1d20',
     frame: '#323337',
     dots: '#5c5e64',
@@ -87,6 +85,8 @@ async function screenshots(colorScheme) {
       }),
   );
   await page.reload();
+  // The footer's version is the dev server's: no use in a picture that outlives it
+  await page.addStyleTag({ content: 'footer .version { display: none; }' });
   for (const [list, tasks] of Object.entries(TASKS)) {
     const add = page.getByLabel(`New task in ${list}`);
     // Each new task lands at the top of its list, so they're typed in reverse
@@ -149,8 +149,9 @@ async function render(html, theme, width, height, file) {
     margin-right: 0.3em;
     vertical-align: -0.05em;
   }
-  .mark circle { fill: ${theme.text}; }
-  .mark path { fill: none; stroke: ${theme.onText}; stroke-width: 2; }
+  /* The outline logo, as in the app's header */
+  .mark circle,
+  .mark path { fill: none; stroke: ${theme.text}; stroke-width: 1.5; }
   .window {
     position: absolute;
     overflow: hidden;
@@ -165,7 +166,7 @@ ${html}`);
   console.log(`Wrote ${out.pathname}`);
 }
 
-const MARK = `<svg class="mark" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" /><path d="M4.5 8.3 7 10.8 11.5 5.5" /></svg>`;
+const MARK = `<svg class="mark" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.25" /><path d="M4.8 8.3 7 10.5 11.2 5.7" /></svg>`;
 
 // The link card: logo, tagline and what sets the app apart, the desktop layout below running
 // off the bottom
@@ -183,7 +184,7 @@ await render(
       padding: 48px 64px 0;
       text-align: right;
     }
-    h1 { margin: 0; font-size: 64px; font-weight: 700; letter-spacing: -0.02em; }
+    h1 { margin: 0; font-size: 64px; font-weight: 500; letter-spacing: -0.02em; }
     p { margin: 0; font-size: 38px; font-weight: 500; }
     .sub { margin-top: 6px; color: ${THEMES.light.muted}; font-size: 26px; }
     .window {
