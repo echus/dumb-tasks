@@ -302,7 +302,7 @@ wrong icon is worse than none.
 ```
 src/components/UndoButton.svelte   undo, and the keyboard shortcuts for undo and redo
 src/components/SyncMenu.svelte     sync status and the sync and backup panel
-src/components/AppMenu.svelte      redo, done history, theme, install app and donate
+src/components/AppMenu.svelte      theme, redo, done history and install app
 ```
 
 The same on phones and computers - only undo and sync stay in view and the rest is in the app
