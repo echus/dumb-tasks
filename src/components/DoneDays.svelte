@@ -265,7 +265,7 @@
     margin: 0;
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
-    font-weight: 700;
+    font-weight: 500;
     text-transform: lowercase;
   }
 

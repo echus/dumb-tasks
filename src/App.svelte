@@ -170,7 +170,7 @@
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
     font-size: 1.25rem;
-    font-weight: 700;
+    font-weight: 500;
     letter-spacing: -0.01em;
     white-space: nowrap;
   }
@@ -221,30 +221,30 @@
     top: 0;
     z-index: 2;
     margin: 0 calc(-1 * var(--gutter));
-    padding: 0 var(--gutter) 8px;
+    padding: 0 var(--gutter) 12px;
     background: var(--bg);
   }
 
-  /* Phone layout: the tabs are plain text like the desktop bucket names; the selected one
-     is in ink and underlined, the rest grey */
+  /* Phone layout: the tabs are plain text like the desktop bucket names, on a thin line
+     across the bar; the selected one is in ink and underlined on that line, the rest grey */
   .tabs {
     display: flex;
     gap: 2px;
     padding-top: 8px;
+    border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, var(--bg));
   }
 
   /* Side padding shrinks on narrow phones so all four tabs, icons included, fit */
   .tabs button {
     position: relative;
-    padding: 8px clamp(6px, (100vw - 300px) / 8, 12px) 5px;
-    margin-bottom: 4px; /* the underline sits close under the name; this keeps the gap below */
+    padding: 8px clamp(6px, (100vw - 300px) / 8, 12px) 7px;
     border: none;
     background: none;
     color: var(--ink-faded);
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 500;
     text-transform: lowercase;
     cursor: pointer;
   }
@@ -260,7 +260,7 @@
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 0;
+    bottom: -1px; /* over the bar's line */
     height: 1px;
     background: var(--accent);
   }
