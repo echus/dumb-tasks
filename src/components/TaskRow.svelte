@@ -577,9 +577,10 @@
     outline: none;
   }
 
+  /* At the top right, level with the first line, as the circle is at the left */
   .end {
     flex: none;
-    align-self: center;
+    margin-top: 12.5px; /* as .icon: the 24px button centred on the first line */
     display: grid;
     align-items: center;
     justify-items: end;
