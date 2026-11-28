@@ -144,11 +144,18 @@
     menu.style.left = `${Math.max(8, button.right - menu.offsetWidth)}px`;
   }
 
+  // The browser shows the menu before telling the page, so it stays hidden till it's placed:
+  // else it shows for a moment wherever it last was
+  function beforeToggle(e: ToggleEvent) {
+    if (e.newState === 'open' && menu) menu.style.visibility = 'hidden';
+  }
+
   function toggled(e: ToggleEvent) {
     menuOpen = e.newState === 'open';
     moving = false;
     if (!menuOpen) return;
     placeMenu();
+    if (menu) menu.style.visibility = '';
     menu?.querySelector<HTMLElement>('button')?.focus();
   }
 
@@ -299,6 +306,7 @@
           tabindex="-1"
           popover="auto"
           bind:this={menu}
+          onbeforetoggle={beforeToggle}
           ontoggle={toggled}
           onkeydown={menuKeys}
         >
