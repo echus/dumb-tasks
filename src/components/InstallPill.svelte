@@ -17,29 +17,17 @@
 </script>
 
 {#if install.way}
-  <button class="pill" {onclick}><Icon svg={ui.install} size={14} />Install app</button>
+  <button class="action pill" {onclick}><Icon svg={ui.install} size={13} />Install app</button>
 {/if}
 
 <style>
-  /* An outline, like the deadline badges, in ink */
+  /* A soft pill like the other buttons (.action, app.css), with its icon */
   .pill {
     display: inline-flex;
     width: fit-content; /* the desktop layout stretches what's in it */
     align-items: center;
     gap: 6px;
-    margin: 0 0 10px;
-    padding: 4px 12px 4px 10px;
-    border: none;
-    border-radius: 999px;
-    background: none;
-    box-shadow: inset 0 0 0 1px var(--border-strong);
-    color: var(--text);
-    font-size: 0.9em;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .pill:hover {
-    box-shadow: inset 0 0 0 1px var(--accent);
+    margin: 0 0 12px;
+    padding-left: 12px;
   }
 </style>

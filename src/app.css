@@ -277,6 +277,48 @@ input {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
 }
 
+/* Buttons, as pills round like the switch (above), in the menus and on the error pages. A soft grey; .main a step darker for the one thing
+   to do, as a solid ink button would outweigh everything else in the app; .quiet just words,
+   for a way out (Cancel, Disconnect) */
+.action {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.action:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 11%, transparent);
+}
+
+.action.main {
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+
+.action.main:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 19%, transparent);
+}
+
+.action.quiet {
+  background: none;
+  color: var(--muted);
+}
+
+.action.quiet:hover:not(:disabled) {
+  background: none;
+  color: var(--text);
+}
+
+.action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* The header's panels (SyncMenu, AppMenu). Placed against the header's button row (see App),
    so the right edge lines up with the header's, not with the button's */
 .menu-panel {
@@ -338,47 +380,6 @@ input {
   gap: 6px;
 }
 
-/* Pills, round like the switch (above). A soft grey; .main a step darker for the one thing
-   to do, as a solid ink button would outweigh everything else in the app; .quiet just words,
-   for a way out (Cancel, Disconnect) */
-.menu-panel .action {
-  padding: 6px 14px;
-  border: none;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--text) 7%, transparent);
-  color: var(--text);
-  font-size: 0.85rem;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.menu-panel .action:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--text) 11%, transparent);
-}
-
-.menu-panel .action.main {
-  background: color-mix(in srgb, var(--text) 14%, transparent);
-}
-
-.menu-panel .action.main:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--text) 19%, transparent);
-}
-
-.menu-panel .action.quiet {
-  background: none;
-  color: var(--muted);
-}
-
-.menu-panel .action.quiet:hover:not(:disabled) {
-  background: none;
-  color: var(--text);
-}
-
-.menu-panel .action:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
 
 /* Dragging a task: a copy of its row follows the pointer (see drag-and-drop.ts) */
 .drag-preview {
@@ -428,7 +429,7 @@ input {
   color: var(--text);
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.6;
   text-transform: lowercase;
   white-space: nowrap;

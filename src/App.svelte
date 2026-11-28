@@ -208,9 +208,13 @@
     stroke-width: 1.5;
   }
 
+  /* Small and quiet, so the lists still lead */
   .intro p {
-    margin: 4px 0 8px;
+    max-width: 60ch;
+    margin: 4px 0 10px;
     color: var(--muted);
+    font-size: 0.9em;
+    line-height: 1.5;
   }
 
   /* Tabs stay reachable while scrolling a long list */

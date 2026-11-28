@@ -298,7 +298,7 @@
     white-space: nowrap;
     border: none;
     background: none;
-    font-weight: 600;
+    font-weight: 500;
     cursor: pointer;
   }
 
@@ -469,7 +469,7 @@
 
   .quiet {
     color: var(--muted);
-    font-weight: 600;
+    font-weight: 500;
   }
 
   .list {

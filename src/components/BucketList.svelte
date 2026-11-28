@@ -197,7 +197,7 @@
     background: none;
     color: var(--muted);
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 500;
     text-align: left;
     cursor: pointer;
   }

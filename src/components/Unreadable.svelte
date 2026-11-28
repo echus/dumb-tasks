@@ -18,7 +18,7 @@
 <main>
   <p>Unable to read tasks stored on this device.</p>
   <p>Try reloading the app. If this message shows again, close the {window} and open it again.</p>
-  <button onclick={() => location.reload()}>Reload</button>
+  <button class="action" onclick={() => location.reload()}>Reload</button>
   <p class="detail">{detail}</p>
 </main>
 
@@ -37,21 +37,5 @@
     color: var(--muted);
     font-size: 0.85em;
     overflow-wrap: anywhere;
-  }
-
-  /* Like the sync menu's buttons */
-  button {
-    padding: 6px 12px;
-    border: none;
-    border-radius: var(--radius);
-    background: none;
-    box-shadow: inset 0 0 0 1px var(--border-strong);
-    font-size: 0.9em;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  button:hover {
-    box-shadow: inset 0 0 0 1px var(--accent);
   }
 </style>
