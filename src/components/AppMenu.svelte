@@ -62,28 +62,30 @@
         </div>
       </div>
       {#if !stopped}
-        <button
-          class="item"
-          disabled={loading || !history.canRedo}
-          onclick={() => {
-            close();
-            redo();
-          }}
-        >
-          <span class="icon"><Icon svg={ui.redo} size={14} /></span>Redo
-        </button>
-        <button
-          class="item"
-          disabled={loading}
-          aria-pressed={doneView.open}
-          onclick={() => {
-            close();
-            if (doneView.open) closeDoneView();
-            else openDoneView();
-          }}
-        >
-          <span class="icon"><Icon svg={ui.doneDays} size={14} /></span>Done history
-        </button>
+        <div class="rows">
+          <button
+            class="item"
+            disabled={loading || !history.canRedo}
+            onclick={() => {
+              close();
+              redo();
+            }}
+          >
+            <span class="icon"><Icon svg={ui.redo} size={14} /></span>Redo
+          </button>
+          <button
+            class="item"
+            disabled={loading}
+            aria-pressed={doneView.open}
+            onclick={() => {
+              close();
+              if (doneView.open) closeDoneView();
+              else openDoneView();
+            }}
+          >
+            <span class="icon"><Icon svg={ui.doneDays} size={14} /></span>Done history
+          </button>
+        </div>
       {/if}
 
       <InstallSection />
@@ -116,49 +118,37 @@
     color: var(--accent);
   }
 
-  /* The theme switch (app.css) */
-  .theme-row {
-    padding: 12px 16px;
-  }
-
-  /* Each a row of its own, divided like the sections below and named like their headings */
-  /* Only as wide as its widest row (app.css gives the sync panel's width): the install
-     steps wrap to fit */
+  /* Laid out like the task menu (TaskRow): a little padding round compact rows, the
+     switch (app.css) on top and a hairline between the parts (app.css). Only as wide as its
+     widest row: the install steps wrap to fit */
   .panel {
     width: min-content;
+    padding: 4px;
   }
 
-  .panel :global(h2) {
-    white-space: nowrap;
+  .panel > :global(* + *) {
+    margin-top: 4px;
+    padding-top: 4px;
   }
 
-  /* A little more room at the sides than the sync panel, as the rows set the width */
-  .panel :global(section) {
-    padding-inline: 20px;
+  .theme-row {
+    padding: 6px;
   }
 
   .item {
-    white-space: nowrap;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     width: 100%;
-    padding: 14px 20px;
+    padding: 6px 10px;
     border: none;
+    border-radius: calc(var(--radius) / 2);
     background: none;
     color: var(--text);
-    font-family: var(--font-title);
-    font-variation-settings: var(--title-opsz);
-    font-size: 0.95rem;
-    font-weight: 500;
+    font-size: 0.9rem;
     text-align: left;
-    text-transform: lowercase;
+    white-space: nowrap;
     cursor: pointer;
-  }
-
-  /* The divider from app.css (.menu-panel), which the border reset above takes off */
-  .item:not(:first-child) {
-    border-top: 1px solid var(--hairline);
   }
 
   /* The same tint as the keyboard's focus (app.css) */
@@ -171,11 +161,9 @@
     cursor: default;
   }
 
-  /* As the section headings' icons (app.css) */
   .icon {
     display: inline-grid;
     color: var(--muted);
-    transform: translateY(0.05em);
   }
 
   .item:disabled .icon {

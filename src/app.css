@@ -344,25 +344,6 @@ input {
   border-top: 1px solid var(--hairline);
 }
 
-/* Icon and name laid out like the bucket names (BucketName) */
-.menu-panel h2 {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 8px;
-  font-family: var(--font-title);
-  font-variation-settings: var(--title-opsz);
-  font-size: 0.95rem;
-  font-weight: 500;
-  text-transform: lowercase;
-}
-
-.menu-panel h2 .icon {
-  display: inline-grid;
-  color: var(--muted);
-  transform: translateY(0.05em);
-}
-
 .menu-panel p {
   margin: 0 0 10px;
   color: var(--muted);

@@ -20,8 +20,8 @@
 </script>
 
 {#if install.way || install.installed}
-  <section bind:this={section} class:pointed-out={pointedOut} onanimationend={() => (pointedOut = false)}>
-    <h2><span class="icon"><Icon svg={ui.install} size={14} /></span>Install app</h2>
+  <section class="install" bind:this={section} class:pointed-out={pointedOut} onanimationend={() => (pointedOut = false)}>
+    <h2 class="title"><span class="icon"><Icon svg={ui.install} size={14} /></span>Install app</h2>
     {#if install.installed}
       <p>This app is already installed.</p>
     {:else if install.way === 'prompt'}
@@ -36,6 +36,36 @@
 {/if}
 
 <style>
+  /* Like a row of the menu (AppMenu), with what to do in small print under it, in line with
+     its words */
+  .install {
+    padding: 6px 10px;
+    border-radius: calc(var(--radius) / 2);
+  }
+
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 2px;
+    font-size: 0.9rem;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  .icon {
+    display: inline-grid;
+    color: var(--muted);
+  }
+
+  .install > :global(:not(.title)) {
+    margin: 0 0 4px 22px;
+  }
+
+  p {
+    font-size: 0.8rem;
+  }
+
   /* A highlighter yellow that holds, then fades */
   .pointed-out {
     animation: point-out 2s ease-out forwards;
