@@ -54,7 +54,7 @@
     <div class="menu-panel panel" role="dialog" aria-label="More">
       <!-- Both sides showing, at the top. Stays open, so it can be switched back at once -->
       <div class="theme-row">
-        <div class="theme" role="group" aria-label="Theme">
+        <div class="switch" role="group" aria-label="Theme">
           {#each THEMES as theme (theme.value)}
             <button aria-pressed={effectiveTheme() === theme.value} onclick={() => setTheme(theme.value)}>
               <Icon svg={theme.icon} size={13} />{theme.label}
@@ -124,46 +124,9 @@
     color: var(--accent);
   }
 
-  /* A track with both themes in it, the one in use raised like a card on it */
+  /* The theme switch (app.css) */
   .theme-row {
     padding: 12px 16px;
-  }
-
-  .theme {
-    display: flex;
-    padding: 3px;
-    border-radius: 999px;
-    background: var(--fill-quiet);
-  }
-
-  .theme button {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    padding: 5px 12px;
-    border: none;
-    border-radius: 999px;
-    background: none;
-    color: var(--muted);
-    font-family: var(--font-title);
-    font-variation-settings: var(--title-opsz);
-    font-size: 0.85rem;
-    font-weight: 500;
-    text-transform: lowercase;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .theme button:hover {
-    color: var(--text);
-  }
-
-  .theme button[aria-pressed='true'] {
-    background: var(--surface);
-    color: var(--text);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
   }
 
   /* Each a row of its own, divided like the sections below and named like their headings */

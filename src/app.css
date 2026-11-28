@@ -237,6 +237,46 @@ input {
   background-image: linear-gradient(var(--tint-focus), var(--tint-focus)) !important;
 }
 
+/* A switch: a track with its options side by side, the chosen one raised on it like a card
+   (the theme in AppMenu, the sync service in SyncSection). The chosen button has
+   aria-pressed or aria-selected. */
+.switch {
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--fill-quiet);
+}
+
+.switch > button {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-family: var(--font-title);
+  font-variation-settings: var(--title-opsz);
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-transform: lowercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.switch > button:hover {
+  color: var(--text);
+}
+
+.switch > button:is([aria-pressed='true'], [aria-selected='true']) {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+}
+
 /* The header's panels (SyncMenu, AppMenu). Placed against the header's button row (see App),
    so the right edge lines up with the header's, not with the button's */
 .menu-panel {
