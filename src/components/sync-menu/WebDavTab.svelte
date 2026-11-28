@@ -50,7 +50,7 @@
         <input type="password" autocomplete="current-password" required bind:value={fields.password} />
       </label>
       <div class="actions">
-        <button class="action main" type="submit" disabled={checking}>Sign in again</button>
+        <button class="action" type="submit" disabled={checking}>Sign in again</button>
         <button class="action quiet" type="button" onclick={disconnect}>Disconnect</button>
       </div>
     </form>
@@ -81,7 +81,7 @@
       <a href={HELP} target="_blank" rel="noopener">set up the server</a>.
     </p>
     <div class="actions">
-      <button class="action main" type="submit" disabled={checking}>{checking ? 'Connecting…' : 'Connect'}</button>
+      <button class="action" type="submit" disabled={checking}>{checking ? 'Connecting…' : 'Connect'}</button>
       <button
         class="action quiet"
         type="button"
@@ -94,7 +94,7 @@
   </form>
 {:else}
   <p>Sync tasks to your server through WebDAV.</p>
-  <button class="action main" onclick={() => (formOpen = true)}>Connect WebDAV</button>
+  <button class="action" onclick={() => (formOpen = true)}>Connect WebDAV</button>
 {/if}
 {#if showError}
   <p class="error">{sync.error}</p>

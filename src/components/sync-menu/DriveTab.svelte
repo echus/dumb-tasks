@@ -17,7 +17,7 @@
   <Status />
   <div class="actions">
     {#if sync.needsSignIn}
-      <button class="action main" onclick={reconnectDrive}>Sign in again</button>
+      <button class="action" onclick={reconnectDrive}>Sign in again</button>
     {:else}
       <SyncNowButton />
     {/if}
@@ -28,7 +28,7 @@
 {:else}
   <p>Sync your tasks with Google Drive to see them across all your devices.</p>
   <button
-    class="action main"
+    class="action"
     onclick={() => {
       ontry();
       connectDrive();

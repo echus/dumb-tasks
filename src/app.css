@@ -46,6 +46,9 @@
   /* The thin lines between rows. Solid, mixed into the lists' colour, so two that meet (under
      the sticky "add a task" row) don't show darker */
   --hairline: color-mix(in srgb, white 7%, var(--surface));
+  /* A button raised off the lists' colour (.action): a shade lighter, as a shadow hardly
+     shows on dark */
+  --raised: color-mix(in srgb, white 9%, var(--surface));
 
   /* Icon circles: each task's fluoro colour with a little pale base mixed in, so they hold
      their own beside the fluoro deadlines without blues turning dark on the grey lists.
@@ -108,6 +111,7 @@
     --fill-quiet: color-mix(in srgb, var(--muted) 12%, transparent);
     --glow-ring: rgb(0 0 0 / 0.1);
     --hairline: color-mix(in srgb, black 7%, var(--surface));
+    --raised: var(--surface);
     --icon-quiet: color-mix(in srgb, var(--muted) 75%, var(--bg));
     --icon-disabled: color-mix(in srgb, var(--icon-quiet) 30%, var(--bg));
     --tint-base: var(--surface);
@@ -146,6 +150,7 @@
   --fill-quiet: color-mix(in srgb, var(--muted) 12%, transparent);
   --glow-ring: rgb(0 0 0 / 0.1);
   --hairline: color-mix(in srgb, black 7%, var(--surface));
+  --raised: var(--surface);
   --icon-quiet: color-mix(in srgb, var(--muted) 75%, var(--bg));
   --icon-disabled: color-mix(in srgb, var(--icon-quiet) 30%, var(--bg));
   --tint-base: var(--surface);
@@ -277,14 +282,17 @@ input {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
 }
 
-/* Buttons, as pills round like the switch (above), in the menus and on the error pages. A soft grey; .main a step darker for the one thing
-   to do, as a solid ink button would outweigh everything else in the app; .quiet just words,
-   for a way out (Cancel, Disconnect) */
+/* Buttons: pills raised like the switch's chosen option (above), with a faint edge and a
+   small shadow, so they read as something to press. In the menus and on the error pages.
+   .quiet is just words, for a way out (Cancel, Disconnect). */
 .action {
   padding: 6px 14px;
   border: none;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--text) 7%, transparent);
+  background: var(--raised);
+  box-shadow:
+    0 0 0 1px var(--glow-ring),
+    0 1px 2px rgb(0 0 0 / 0.15);
   color: var(--text);
   font-size: 0.85rem;
   font-weight: 500;
@@ -293,24 +301,25 @@ input {
 }
 
 .action:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--text) 11%, transparent);
+  box-shadow:
+    0 0 0 1px var(--glow-ring),
+    0 2px 5px rgb(0 0 0 / 0.18);
 }
 
-.action.main {
-  background: color-mix(in srgb, var(--text) 14%, transparent);
+.action:active:not(:disabled) {
+  box-shadow:
+    0 0 0 1px var(--glow-ring),
+    0 0 1px rgb(0 0 0 / 0.15);
 }
 
-.action.main:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--text) 19%, transparent);
-}
-
-.action.quiet {
+.action.quiet,
+.action.quiet:is(:hover, :active):not(:disabled) {
   background: none;
+  box-shadow: none;
   color: var(--muted);
 }
 
 .action.quiet:hover:not(:disabled) {
-  background: none;
   color: var(--text);
 }
 
