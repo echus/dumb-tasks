@@ -279,9 +279,7 @@
     position: relative;
     border-radius: var(--radius);
     background: var(--surface);
-    box-shadow:
-      0 0 10px var(--glow),
-      inset 0 0 0 1px var(--glow-ring);
+    box-shadow: inset 0 0 0 1px var(--glow-ring);
   }
 
   .calendar {

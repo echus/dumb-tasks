@@ -89,10 +89,9 @@
     overflow: clip;
     border-radius: var(--radius);
     background: var(--surface);
-    box-shadow: 0 0 10px var(--glow);
   }
 
-  /* The glow's thin edge, drawn on top so rows and dividers don't cover it */
+  /* The thin edge, drawn on top so rows and dividers don't cover it */
   .list::before {
     content: '';
     position: absolute;
@@ -187,7 +186,7 @@
     width: 100%;
     padding: 10px 12px;
     border: none;
-    border-top: 1px solid var(--bg);
+    border-top: 1px solid var(--hairline);
     background: none;
     color: var(--muted);
     font-size: 0.75rem;
@@ -243,6 +242,6 @@
 
   /* The same divider under the "add a task" row as between tasks */
   ul > :global(li:first-child) {
-    border-top: 1px solid var(--bg);
+    border-top: 1px solid var(--hairline);
   }
 </style>

@@ -41,7 +41,7 @@
   }
 
   li:not(:first-child) {
-    border-top: 1px solid var(--bg);
+    border-top: 1px solid var(--hairline);
   }
 
   /* Lined up at the top like a task to do (TaskRow), so the circle stays by the first line */

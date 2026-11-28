@@ -374,9 +374,9 @@
     background: var(--surface);
   }
 
-  /* Barely-there dividers: the page background colour, against the white list */
+  /* Thin dividers (app.css) */
   li:not(:first-child) {
-    border-top: 1px solid var(--bg);
+    border-top: 1px solid var(--hairline);
   }
 
   /* Lined up at the top, so a task that wraps has its circle by the first line. The text's
@@ -710,6 +710,6 @@
   .menu hr {
     margin: 4px 6px;
     border: none;
-    border-top: 1px solid var(--bg);
+    border-top: 1px solid var(--hairline);
   }
 </style>

@@ -58,7 +58,7 @@
     top: var(--sticky-top, 0px);
     z-index: 1;
     background: var(--surface);
-    box-shadow: 0 1px 0 var(--bg); /* the divider, over the first task's, so it stays when stuck */
+    box-shadow: 0 1px 0 var(--hairline); /* the divider, over the first task's, so it stays when stuck */
     display: flex;
     align-items: center;
     gap: 10px;

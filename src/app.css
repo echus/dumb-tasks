@@ -41,9 +41,11 @@
   /* The keyboard's focus, and a mouse over a menu option: a light tint over any background */
   --tint-focus: color-mix(in srgb, var(--text) 8%, transparent);
 
-  /* A faint light edge and haze around the panels */
+  /* A faint edge around the lists and panels */
   --glow-ring: rgb(255 255 255 / 0.14);
-  --glow: rgb(255 255 255 / 0.08);
+  /* The thin lines between rows. Solid, mixed into the lists' colour, so two that meet (under
+     the sticky "add a task" row) don't show darker */
+  --hairline: color-mix(in srgb, white 7%, var(--surface));
 
   /* Icon circles: each task's fluoro colour with a little pale base mixed in, so they hold
      their own beside the fluoro deadlines without blues turning dark on the grey lists.
@@ -105,7 +107,7 @@
     --highlight-edge: transparent;
     --fill-quiet: color-mix(in srgb, var(--muted) 12%, transparent);
     --glow-ring: rgb(0 0 0 / 0.1);
-    --glow: transparent; /* no shadow on white: the edge is enough */
+    --hairline: color-mix(in srgb, black 7%, var(--surface));
     --icon-quiet: color-mix(in srgb, var(--muted) 75%, var(--bg));
     --icon-disabled: color-mix(in srgb, var(--icon-quiet) 30%, var(--bg));
     --tint-base: var(--surface);
@@ -143,7 +145,7 @@
   --highlight-edge: transparent;
   --fill-quiet: color-mix(in srgb, var(--muted) 12%, transparent);
   --glow-ring: rgb(0 0 0 / 0.1);
-  --glow: transparent; /* no shadow on white: the edge is enough */
+  --hairline: color-mix(in srgb, black 7%, var(--surface));
   --icon-quiet: color-mix(in srgb, var(--muted) 75%, var(--bg));
   --icon-disabled: color-mix(in srgb, var(--icon-quiet) 30%, var(--bg));
   --tint-base: var(--surface);
