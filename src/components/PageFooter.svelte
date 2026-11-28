@@ -1,6 +1,5 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { lastFault } from '$lib/db';
   import { sync } from '$lib/sync/sync.svelte';
   import * as ui from '$lib/ui/icons';
 
@@ -11,11 +10,6 @@
   // the README says.
 
   const VERSION = `version ${__COMMIT__}${import.meta.env.DEV ? ' (dev)' : ''}`;
-  // The last time the browser failed to open the database, if ever (see noteFault), from a
-  // click on the version. Never cleared, so not shown unasked. Read on the click: a failure
-  // can come after the page loaded.
-  let showFault = $state(false);
-  const fault = $derived(showFault ? (lastFault() ?? 'none') : null);
 </script>
 
 <footer>
@@ -31,10 +25,7 @@
       >
     </span>
   {/if}
-  <button class="version" aria-expanded={showFault} title="Show the last database fault" onclick={() => (showFault = !showFault)}
-    >{VERSION}</button
-  >
-  {#if fault}<span class="fault">last database fault: {fault}</span>{/if}
+  <span class="version">{VERSION}</span>
 </footer>
 
 <style>
@@ -48,13 +39,6 @@
     color: var(--muted);
     font-size: 0.8em;
     white-space: nowrap;
-  }
-
-  .fault {
-    flex-basis: 100%;
-    text-align: center;
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
 
   .links {
@@ -84,16 +68,7 @@
 
   /* Only there to check a device has updated, so barely there */
   .version {
-    padding: 0;
-    border: none;
-    background: none;
     color: color-mix(in srgb, var(--muted) 45%, transparent);
-    font-size: inherit;
-    cursor: pointer;
-  }
-
-  .version:hover {
-    color: var(--text);
   }
 
   /* Desktop: the lists fill the window, so this sits at its bottom edge */
