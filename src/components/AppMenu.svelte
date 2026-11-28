@@ -2,14 +2,13 @@
   import Icon from './Icon.svelte';
   import InstallSection from './InstallSection.svelte';
   import { history, redo } from '$lib/tasks/history.svelte';
-  import { sync } from '$lib/sync/sync.svelte';
   import { closeDoneView, doneView, openDoneView } from '$lib/ui/done-view.svelte';
   import * as ui from '$lib/ui/icons';
   import { menu as shared } from '$lib/ui/state.svelte';
   import { effectiveTheme, setTheme } from '$lib/ui/theme.svelte';
 
-  // The rest of the app behind a button at the end of the header - redo, the done history and
-  // the theme, then how to install the app and a link to donate. The header keeps only what
+  // The rest of the app behind a button at the end of the header - the theme, redo and the
+  // done history, then how to install the app. The header keeps only what
   // is needed often (undo) or shows a state (sync).
 
   // stopped: the database can't be used, so there's nothing to redo or look back on.
@@ -88,13 +87,6 @@
       {/if}
 
       <InstallSection />
-
-      <!-- Self-hosted builds (no Drive): donations go through GitHub, as the README says -->
-      {#if sync.driveAvailable}
-        <a class="item" href="https://ko-fi.com/echus" target="_blank" rel="noopener" title="Donate on Ko-fi">
-          <span class="icon"><Icon svg={ui.heart} size={14} /></span>Like this app?
-        </a>
-      {/if}
     </div>
   {/if}
 </div>
@@ -160,7 +152,6 @@
     font-size: 0.95rem;
     font-weight: 500;
     text-align: left;
-    text-decoration: none;
     text-transform: lowercase;
     cursor: pointer;
   }

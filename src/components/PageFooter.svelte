@@ -5,9 +5,10 @@
   import * as ui from '$lib/ui/icons';
 
   // Small print under the lists: who made the app, where to send feedback, the privacy page
-  // (which Google expects the homepage to link to) and which version this is (to check a
-  // device has updated, without a click). Self-hosted builds (no Drive) have no privacy page
-  // (see vite.config.ts), and their feedback goes to GitHub, as the README says.
+  // (which Google expects the homepage to link to), where to donate and which version this is
+  // (to check a device has updated, without a click). Self-hosted builds (no Drive) have no
+  // privacy page (see vite.config.ts), and their feedback and donations go through GitHub, as
+  // the README says.
 
   const VERSION = `version ${__COMMIT__}${import.meta.env.DEV ? ' (dev)' : ''}`;
   // The last time the browser failed to open the database, if ever (see noteFault), from a
@@ -25,6 +26,9 @@
         ><Icon svg={ui.feedback} size={11} />feedback</a
       >
       <a href="/privacy"><Icon svg={ui.privacy} size={11} />privacy</a>
+      <a href="https://ko-fi.com/echus" target="_blank" rel="noopener" title="Like this app? Donate on Ko-fi"
+        ><Icon svg={ui.heart} size={11} />ko-fi</a
+      >
     </span>
   {/if}
   <button class="version" aria-expanded={showFault} title="Show the last database fault" onclick={() => (showFault = !showFault)}
