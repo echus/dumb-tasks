@@ -24,7 +24,7 @@
 <li in:doneGlides.in={{ key: task.id }} out:undoneGlides.out={{ key: task.id }}>
   <!-- The circle and text are one button, so a tap anywhere on them undoes it -->
   <button class="undo" aria-label="Mark not done: {task.text}" onclick={undo}>
-    <span class="icon" style:--circle={task.colour}><Icon svg={ui.check} size={16} /></span>
+    <span class="icon" style:--circle={task.colour}><Icon svg={ui.check} size={14} /></span>
     <span class="text">{task.text}</span>
     {#if when}<span class="when">{when}</span>{/if}
   </button>
@@ -41,14 +41,15 @@
   }
 
   li:not(:first-child) {
-    border-top: 1px solid var(--bg);
+    border-top: 1px solid var(--hairline);
   }
 
+  /* Lined up at the top like a task to do (TaskRow), so the circle stays by the first line */
   .undo {
     flex: 1;
     min-width: 0;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
     min-height: 46px;
     padding: 0 10px 0 12px;
@@ -64,8 +65,11 @@
     flex: none;
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
+    /* Centred on the first line's lowercase letters: (46px - 24px) / 2, and 1.5px lower,
+       as the middle of Inter's x-height sits below the middle of the line */
+    margin-top: 12.5px;
     border-radius: 50%;
     background: color-mix(in srgb, var(--circle) var(--done-tint), var(--fill-done));
     color: var(--ink-done);
@@ -74,7 +78,7 @@
   .text {
     flex: 1;
     min-width: 0;
-    padding: 11px 0;
+    padding: max(11px, (46px - 1.4em) / 2) 0;
     line-height: 1.4;
     overflow-wrap: anywhere;
     text-decoration: line-through;
@@ -83,6 +87,7 @@
 
   .when {
     flex: none;
+    align-self: center;
     font-size: 0.8rem;
   }
 

@@ -62,7 +62,6 @@ export async function openDatabase(
       await inTime(db.open(), Math.min(ms, left()));
       return;
     } catch (e) {
-      noteFault(e);
       db.close(); // drops an open still waiting, so the next try starts afresh
       const pause = pauses[i] ?? 0;
       if (i === tries.length - 1 || left() <= pause) throw e;
@@ -79,28 +78,4 @@ export async function openDatabase(
 export async function isDatabaseNewer(onRetry?: () => void): Promise<boolean> {
   await openDatabase(undefined, undefined, undefined, onRetry);
   return db.backendDB().version / 10 > db.verno; // Dexie stores its version times ten
-}
-
-const FAULT = 'database-fault';
-
-/**
- * Keeps the last time the database failed, with the browser's error: the app mostly gets
- * over it unseen, and this is then the only clue to the cause. Shown with the version.
- */
-export function noteFault(error: unknown, now = new Date()) {
-  const cause = (error as { inner?: unknown } | null)?.inner ?? error; // Dexie wraps the browser's
-  const text = cause instanceof Error || cause instanceof DOMException ? `${cause.name}: ${cause.message}` : String(cause);
-  try {
-    localStorage.setItem(FAULT, `${now.toISOString()} ${text}`);
-  } catch {
-    // Not kept
-  }
-}
-
-export function lastFault(): string | null {
-  try {
-    return localStorage.getItem(FAULT);
-  } catch {
-    return null;
-  }
 }

@@ -1,6 +1,12 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 // The task list in a real browser: the build works, and IndexedDB keeps the tasks.
+
+/** The done history, from the header's app menu. */
+async function openDoneTasks(page: Page) {
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('button', { name: 'Done history', exact: true }).click();
+}
 
 test('keeps a task through a reload, and moves it to the done rows once done', async ({ page }) => {
   await page.goto('/');
@@ -25,6 +31,90 @@ test('keeps a task through a reload, and moves it to the done rows once done', a
   await undo.click();
   await expect(task).toBeVisible();
   await expect(undo).toBeHidden();
+});
+
+test('undoes from the header and redoes from the app menu', async ({ page }) => {
+  await page.goto('/');
+  const newTask = page.getByLabel('New task in Today');
+  await newTask.fill('Water the basil');
+  await newTask.press('Enter');
+  const task = page.getByRole('button', { name: 'Edit Water the basil' });
+  await expect(task).toBeVisible();
+
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(task).toBeHidden();
+
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  const panel = page.getByRole('dialog', { name: 'More' });
+  await more.click();
+  await page.getByRole('button', { name: 'Redo' }).click();
+  await expect(task).toBeVisible();
+  await expect(panel).toBeHidden(); // a click on a row closes the menu
+
+  // The theme switch shows the theme in use and keeps the menu open; a click outside or
+  // Escape closes it
+  await more.click();
+  const dark = panel.getByRole('button', { name: 'Dark' });
+  const light = panel.getByRole('button', { name: 'Light' });
+  await light.click();
+  await expect(light).toHaveAttribute('aria-pressed', 'true');
+  await dark.click();
+  await expect(dark).toHaveAttribute('aria-pressed', 'true');
+  await expect(light).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(panel).toBeVisible();
+  await page.mouse.click(2, 400); // the page's edge, by the lists
+  await expect(panel).toBeHidden();
+  await more.click();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+
+  // One panel at a time
+  await more.click();
+  await page.getByRole('button', { name: 'Sync and backup' }).click();
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole('dialog', { name: 'Sync and backup' })).toBeVisible();
+});
+
+test('moves a task, drops its deadline and deletes it from its menu', async ({ page }) => {
+  await page.goto('/');
+  const newTask = page.getByLabel('New task in Today');
+  await newTask.fill('Water the basil tomorrow');
+  await newTask.press('Enter');
+  const row = page.locator('li[data-task-id]').filter({ hasText: 'Water the basil' });
+  const menu = page.getByRole('menu');
+  const openMenu = async () => {
+    await row.hover();
+    await row.getByRole('button', { name: 'Task menu' }).click();
+    await expect(menu).toBeVisible();
+  };
+
+  await openMenu();
+  const moveTo = menu.getByRole('menuitem', { name: 'Move to', exact: true });
+  await moveTo.click();
+  await expect(menu.getByRole('menuitem', { name: 'Move to Today' })).toHaveCount(0); // it's already there
+  await moveTo.click(); // closes the lists again
+  await expect(menu.getByRole('menuitem', { name: 'Move to Week' })).toHaveCount(0);
+  await moveTo.focus(); // and the keyboard opens and closes them too
+  await page.keyboard.press('ArrowRight');
+  await expect(menu.getByRole('menuitem', { name: 'Move to Week' })).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(moveTo).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await menu.getByRole('menuitem', { name: 'Move to Week' }).click();
+  await expect(page.locator('#panel-week').getByText('Water the basil')).toBeVisible();
+
+  await expect(row.getByText('Tomorrow', { exact: true })).toBeVisible(); // the deadline, under the text
+  await openMenu();
+  await menu.getByRole('menuitem', { name: 'Remove deadline' }).click();
+  await expect(row.getByText('Tomorrow', { exact: true })).toBeHidden();
+  await openMenu();
+  await expect(menu.getByRole('menuitem', { name: 'Remove deadline' })).toHaveCount(0); // no date left to remove
+
+  await menu.getByRole('menuitem', { name: 'Delete' }).click();
+  await expect(row).toBeHidden();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(row).toBeVisible();
 });
 
 test('deletes a done task', async ({ page }) => {
@@ -72,7 +162,7 @@ test('shows done tasks by day, and closes with the back button', async ({ page }
   await page.getByRole('listitem').filter({ hasText: 'Water the basil' }).getByRole('button', { name: 'Mark done' }).click();
   await expect(page.getByRole('button', { name: '1 done today' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Done tasks', exact: true }).click();
+  await openDoneTasks(page);
   await expect(page).toHaveURL(/#done$/);
   await expect(page.getByRole('list', { name: '1 task done today' })).toContainText('Water the basil');
   await expect(page.getByLabel('New task in Today')).toBeHidden();
@@ -82,7 +172,7 @@ test('shows done tasks by day, and closes with the back button', async ({ page }
   await expect(todaySquare).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: /^Show every task done in/ }).click();
   await expect(page.getByRole('list', { name: /^1 task done in / })).toContainText('Water the basil');
-  await expect(page.getByRole('button', { name: /^1 done in / })).toHaveText(/1\s+task completed/);
+  await expect(page.getByRole('heading', { name: /^1 task done in / })).toBeVisible(); // the month's total
   await todaySquare.click();
   await expect(page.getByRole('list', { name: '1 task done today' })).toBeVisible();
 
@@ -95,7 +185,7 @@ test('shows done tasks by day, and closes with the back button', async ({ page }
   await expect(page.getByLabel('New task in Today')).toBeVisible();
 
   // The arrow keys move between days, and back still steps out
-  await page.getByRole('button', { name: 'Done tasks', exact: true }).click();
+  await openDoneTasks(page);
   await todaySquare.focus();
   await page.keyboard.press('ArrowLeft');
   await expect(page.getByRole('heading', { name: /tasks done yesterday/ })).toBeVisible();
@@ -115,7 +205,7 @@ test('shows done tasks by day, and closes with the back button', async ({ page }
   await expect(page.getByLabel('New task in Today')).toBeVisible();
 
   // The name at the top goes home too
-  await page.getByRole('button', { name: 'Done tasks', exact: true }).click();
+  await openDoneTasks(page);
   await page.getByRole('link', { name: 'dumb tasks' }).click();
   await expect(page.getByLabel('New task in Today')).toBeVisible();
 
@@ -128,6 +218,14 @@ test('shows done tasks by day, and closes with the back button', async ({ page }
   await page.goto('/#done');
   await page.getByRole('button', { name: 'Back to tasks' }).click();
   await expect(page.getByLabel('New task in Today')).toBeVisible();
+});
+
+test('opens a list from an app shortcut, ready to type in', async ({ page }) => {
+  await page.goto('/?add=month');
+  await expect(page.getByLabel('New task in Month')).toBeFocused();
+  // The phone tabs, hidden at this desktop width
+  await expect(page.locator('[data-tab="month"]')).toHaveAttribute('aria-selected', 'true');
+  expect(new URL(page.url()).search).toBe('');
 });
 
 test('puts the caret where the text was clicked, to edit it there', async ({ page }) => {

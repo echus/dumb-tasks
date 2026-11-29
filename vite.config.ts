@@ -7,6 +7,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { BUCKET_LABELS, BUCKETS } from './src/lib/types'
 
 /**
  * The commit being built (Workers Builds says which, or the Docker build), shown so you can
@@ -80,6 +81,13 @@ export default defineConfig(({ mode }) => ({
           { src: 'screenshots/wide.png', sizes: '2560x1600', type: 'image/png', form_factor: 'wide' },
           { src: 'screenshots/narrow.png', sizes: '780x1688', type: 'image/png', form_factor: 'narrow' },
         ],
+        // Long-press the app icon: a list, ready to type in (see shortcutBucket in startup.ts).
+        // Icons from scripts/make-icons.js.
+        shortcuts: BUCKETS.map((bucket) => ({
+          name: `Add to ${BUCKET_LABELS[bucket]}`,
+          url: `/?add=${bucket}`,
+          icons: [{ src: `shortcut-${bucket}.png`, sizes: '192x192', type: 'image/png', purpose: 'any maskable' }],
+        })),
         // Lets Android share text from any app straight into Today.
         share_target: {
           action: '/',

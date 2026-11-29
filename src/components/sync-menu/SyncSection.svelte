@@ -12,10 +12,13 @@
 
   type Option = 'drive' | 'webdav' | 'manual';
 
-  const OPTIONS: { id: Option; label: string }[] = [
-    ...(sync.driveAvailable ? [{ id: 'drive' as const, label: 'Google Drive' }] : []),
-    { id: 'webdav', label: 'WebDAV' },
-    { id: 'manual', label: 'Manual' },
+  // Short names, with icons, so all three fit the switch on a narrow phone
+  const OPTIONS: { id: Option; label: string; title: string; icon: string }[] = [
+    ...(sync.driveAvailable
+      ? [{ id: 'drive' as const, label: 'GDrive', title: 'Google Drive', icon: ui.googleDrive }]
+      : []),
+    { id: 'webdav', label: 'WebDAV', title: 'WebDAV', icon: ui.server },
+    { id: 'manual', label: 'Manual', title: 'Save and restore a backup file', icon: ui.file },
   ];
 
   let picked = $state<Option | null>(null);
@@ -27,15 +30,14 @@
 </script>
 
 <section>
-  <h2><span class="icon"><Icon svg={ui.sync} size={14} /></span>Sync</h2>
-  <div class="pills" role="tablist" aria-label="Sync with">
+  <div class="switch services" role="tablist" aria-label="Sync with">
     {#each OPTIONS as option (option.id)}
       <button
-        class="pill"
         role="tab"
         aria-selected={shown === option.id}
         aria-controls="sync-option"
-        onclick={() => (picked = option.id)}>{option.label}</button
+        title={option.title}
+        onclick={() => (picked = option.id)}><Icon svg={option.icon} size={13} />{option.label}</button
       >
     {/each}
   </div>
@@ -51,31 +53,8 @@
 </section>
 
 <style>
-  .pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
+  /* The switch (app.css), with room below before the chosen service's part */
+  .services {
     margin-bottom: 12px;
-  }
-
-  /* The chosen one filled grey, the others plain text */
-  .pill {
-    padding: 4px 10px;
-    border: none;
-    border-radius: 999px;
-    background: none;
-    color: var(--muted);
-    font-size: 0.9em;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .pill:hover {
-    color: var(--text);
-  }
-
-  .pill[aria-selected='true'] {
-    background: var(--fill-quiet);
-    color: var(--text);
   }
 </style>

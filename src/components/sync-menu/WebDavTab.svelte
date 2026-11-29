@@ -51,13 +51,13 @@
       </label>
       <div class="actions">
         <button class="action" type="submit" disabled={checking}>Sign in again</button>
-        <button class="action" type="button" onclick={disconnect}>Disconnect</button>
+        <button class="action quiet" type="button" onclick={disconnect}>Disconnect</button>
       </div>
     </form>
   {:else}
     <div class="actions">
       <SyncNowButton />
-      <button class="action" onclick={disconnect}>Disconnect</button>
+      <button class="action quiet" onclick={disconnect}>Disconnect</button>
     </div>
   {/if}
 {:else if sync.service === 'drive'}
@@ -83,7 +83,7 @@
     <div class="actions">
       <button class="action" type="submit" disabled={checking}>{checking ? 'Connecting…' : 'Connect'}</button>
       <button
-        class="action"
+        class="action quiet"
         type="button"
         onclick={() => {
           formOpen = false;
@@ -94,7 +94,9 @@
   </form>
 {:else}
   <p>Sync tasks to your server through WebDAV.</p>
-  <button class="action" onclick={() => (formOpen = true)}>Connect WebDAV</button>
+  <div class="actions">
+    <button class="action" onclick={() => (formOpen = true)}>Connect WebDAV</button>
+  </div>
 {/if}
 {#if showError}
   <p class="error">{sync.error}</p>

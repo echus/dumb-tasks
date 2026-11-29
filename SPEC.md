@@ -29,7 +29,7 @@ src/
     types.ts            data model
     db.ts               IndexedDB tables and versions
     config.ts           build settings
-    startup.ts          Android share target and persistent storage
+    startup.ts          Android share target, app shortcuts and persistent storage
     tasks/              task operations, undo, deadlines, icons and colours
     sync/               sync engine, merge, backends, backup file
     ui/                 drag and drop, install, theme, shared UI state
@@ -42,7 +42,7 @@ tests/                  same layout as src/
   servers/              WebDAV sync against Apache and Nextcloud in Docker
   browser/              Playwright tests of the production build
   helpers/              fake servers, fake Google sign-in, test devices
-scripts/                one-off tools (preview image, icon colour clashes)
+scripts/                one-off tools (preview image, app icons, icon colour clashes)
 docs/                   README images
 Dockerfile, docker-compose.yml, docker/   self-hosted image (WebDAV only)
 wrangler.jsonc          Cloudflare deploy
@@ -218,8 +218,8 @@ an upgrade.
 ## Deadlines
 
 ```
-src/lib/tasks/deadline.ts       parser and deadlineHeat
-src/components/TaskRow.svelte   badge colours
+src/lib/tasks/deadline.ts       parser, wording and colour band
+src/components/TaskRow.svelte   the deadline line and its colours
 ```
 
 ### Parsing
@@ -241,17 +241,30 @@ A missed deadline is better than a made-up one.
 | "by 12th" | Yes | Ordinal after a trigger word |
 | "3d printing" | No | Length with no trigger word |
 
-### Badge colours
+### Deadline line
 
-The colour is a gradient over `HEAT_HORIZON` (10 days). Days in between get a mix of the two
-nearest colours.
+A line under the task text says how far off the deadline is, then its date as exactly as that
+distance needs. The count comes first so the soonest is plain without knowing today's weekday.
 
-| Time left | Badge |
+| How far | Line |
 | --- | --- |
-| 10 days or more | Green outline |
-| 5 days | Yellow outline |
-| Due today | Red outline |
-| Overdue | Filled dark red with white text |
+| Today, 1 day | `Today`, `Tomorrow` |
+| Under a week | `4 days · Thursday` - the weekday alone cannot be the wrong one |
+| Under four weeks | `8 days · Fri 11 Dec` |
+| Further | `32 days · 31 Dec`, with the year past 300 days |
+| Overdue | `2 days overdue · Thursday` - the same rules going back |
+
+- No "this" or "next" Friday - people read them differently
+- Dates in the device language's order
+
+The colour marks only what needs attention, in four steps that change where the wording does.
+
+| Time left | Colour |
+| --- | --- |
+| A week or more | Grey, like other small print |
+| 2 to 6 days | Amber |
+| Today and tomorrow | Red |
+| Overdue | A deeper red - darker on light lists, lighter on dark ones |
 
 ## Icons
 
@@ -293,6 +306,22 @@ wrong icon is worse than none.
 - Plain orange and red are not used - they look dull beside the rest
 - Hues an emoji would disappear on are not used
 
+## Header
+
+```
+src/components/UndoButton.svelte   undo, and the keyboard shortcuts for undo and redo
+src/components/SyncMenu.svelte     sync status and the sync and backup panel
+src/components/AppMenu.svelte      theme, redo, done history and install app
+```
+
+The same on phones and computers - only undo and sync stay in view and the rest is in the app
+menu.
+
+- Undo - deleting or ticking off a task is one tap and does not ask first
+- Sync - its icon shows when sync runs and when it needs attention
+- Redo - in the app menu only while there is something to redo, just after an undo
+- One panel open at a time
+
 ## Done tasks
 
 ```
@@ -321,7 +350,7 @@ src/lib/ui/done-view.svelte.ts  opens and closes the done history at #done
 ### Done history
 
 - One view for every list - which list a task was in stops mattering once the day is over
-- Opens from the header and from "see history" on the "done today" line
+- Opens from the app menu and from "see history" on the "done today" line
 - Has its own address, so the system back button steps back through it and does not leave
   the app
 
@@ -337,10 +366,8 @@ src/lib/ui/done-view.svelte.ts  opens and closes the done history at #done
   picker
 - The app's name at the top goes back to the lists, as on most sites
 - A month calendar, Monday first, with the tasks of the picked day below it. Opens on today
-- The month's name lists every task done that month, each with its day
-- Across from the name, "54 tasks completed" in a box with a day's colours, one step for each
-  20 done - the strongest green from 81, about four a day. It lists the month too, and gets an
-  outline on its edge while the month shows
+- The month's name is a pill that lists every task done that month, with their total in the
+  line under the calendar. It is raised like a switch's chosen option while the month shows
 - "back to today" on the title line, only while something other than today shows
 - Over the list - "3 tasks done on Tue 17 Nov", with the number in green (or plain for 0)
   and the words between in grey, so the eye goes to the number and the day
@@ -357,26 +384,38 @@ src/lib/ui/done-view.svelte.ts  opens and closes the done history at #done
   blindness
 - Dark mode - the top step is the most vivid green, not the palest - pale reads as weak on a
   dark page
-- Today - a bold date and count, and a yellow ring just inside the square
-- The picked day, and a day pointed at - a thin line just inside the square. Dark on the
-  paler squares and light on the two strongest greens, the other way round in dark mode
+- Today - a dot in the corner of its square
+- The picked day - a ring just inside the square, and a thinner one for a day pointed at
+- The dot and rings are in the square's own ink - dark on the paler greens and light on the
+  strongest, the other way round in dark mode
 - Shows what is kept - done tasks are removed after 90 days (see Clean-up)
 
-## Drag and drop
+## Drag, swipe and the task menu
 
 ```
-src/lib/ui/drag-and-drop.ts   press to drop
+src/lib/ui/drag-and-drop.ts     press to drop
+src/lib/ui/swipe-delete.ts      swipe a task to the left to delete it
+src/components/TaskRow.svelte   the task menu
 ```
 
 - Custom code for mouse and touch - the browser's drag and drop is unreliable on touch and
   cannot move the rows
 - Phones - a task dropped on a tab goes to the end of that list
+- Without dragging - the task menu moves a task to another list and Alt+Up or Alt+Down moves it
+  up or down its list
+- One gesture for each touch, decided by how it starts:
+
+| Touch | Result |
+| --- | --- |
+| Holds still for 200 ms | Picks the task up to drag |
+| Moves up or down first | Scrolls the page |
+| Moves left first | Swipes - past 40% of the row or a quick flick deletes, less springs back |
 
 ## Install and platforms
 
 ```
 src/lib/ui/install.svelte.ts   install pill
-src/lib/startup.ts             Android share target
+src/lib/startup.ts             Android share target and app shortcuts
 ```
 
 ### Hosting
@@ -393,9 +432,13 @@ src/lib/startup.ts             Android share target
 | --- | --- |
 | Chrome and Edge | Opens the install prompt |
 | Firefox on a computer | No pill - it cannot install web apps |
-| Others | Opens the sync menu at the install steps |
+| Others | Opens the app menu at the install steps |
 
 On Android the installed app is a share target for text from other apps.
+
+A long press on the app icon shows a shortcut for each list - "Add to Today" opens `/?add=today`,
+which opens that list with its add row in focus. A home screen widget needs a native app - the
+web app manifest has widgets only on Windows.
 
 ## Plans
 
@@ -503,7 +546,6 @@ that list.
 ### Open questions
 
 - Let the user change the icon?
-- Swipe to delete on touch screens?
 - A setting for day and month order?
 - Remind people who do not sync to save a backup?
 - List switcher in the header or only in the sync menu?

@@ -13,8 +13,6 @@ export { default as caretDown } from '@phosphor-icons/core/assets/bold/caret-dow
 export { default as check } from '@phosphor-icons/core/assets/bold/check-bold.svg?raw';
 export { default as plus } from '@phosphor-icons/core/assets/bold/plus-bold.svg?raw';
 export { default as x } from '@phosphor-icons/core/assets/bold/x-bold.svg?raw';
-export { default as move } from '@phosphor-icons/core/assets/bold/arrows-down-up-bold.svg?raw';
-export { default as calendarX } from '@phosphor-icons/core/assets/bold/calendar-x-bold.svg?raw';
 export { default as sun } from '@phosphor-icons/core/assets/fill/sun-fill.svg?raw';
 export { default as moon } from '@phosphor-icons/core/assets/fill/moon-fill.svg?raw';
 export { default as undo } from '@phosphor-icons/core/assets/bold/arrow-u-up-left-bold.svg?raw';
@@ -23,9 +21,15 @@ export { default as redo } from '@phosphor-icons/core/assets/bold/arrow-u-up-rig
 export { default as enter } from '@phosphor-icons/core/assets/bold/arrow-elbow-down-left-bold.svg?raw';
 export { default as install } from '@phosphor-icons/core/assets/bold/device-mobile-bold.svg?raw';
 export { default as heart } from '@phosphor-icons/core/assets/bold/heart-bold.svg?raw';
-export { default as info } from '@phosphor-icons/core/assets/bold/info-bold.svg?raw';
 export { default as feedback } from '@phosphor-icons/core/assets/bold/envelope-simple-bold.svg?raw';
 export { default as privacy } from '@phosphor-icons/core/assets/bold/lock-simple-bold.svg?raw';
+export { default as more } from '@phosphor-icons/core/assets/bold/dots-three-vertical-bold.svg?raw';
+export { default as trash } from '@phosphor-icons/core/assets/bold/trash-bold.svg?raw';
+export { default as googleDrive } from '@phosphor-icons/core/assets/bold/google-drive-logo-bold.svg?raw';
+export { default as server } from '@phosphor-icons/core/assets/bold/hard-drives-bold.svg?raw';
+export { default as file } from '@phosphor-icons/core/assets/bold/file-arrow-down-bold.svg?raw';
+export { default as calendarX } from '@phosphor-icons/core/assets/bold/calendar-x-bold.svg?raw';
+export { default as move } from '@phosphor-icons/core/assets/bold/arrows-down-up-bold.svg?raw';
 
 // Phosphor's arrow-right with the shaft stretched, so it's 1.5× as wide
 const longArrow =

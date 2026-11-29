@@ -3,14 +3,20 @@
   import { bucketIcons } from '$lib/ui/icons';
   import { BUCKET_LABELS, type Bucket } from '$lib/types';
 
-  // A bucket's icon and name, for the desktop headings and the phone tabs
-  let { bucket }: { bucket: Bucket } = $props();
+  // A bucket's icon and name, for the desktop headings and the phone tabs. In a column of
+  // them (the task menu's "Move to"), `aligned` gives every icon the widest one's room, so
+  // the names line up.
+  let { bucket, aligned = false }: { bucket: Bucket; aligned?: boolean } = $props();
 
+  const SIZE = 14;
   const icon = $derived(bucketIcons[bucket]);
+  const widest = SIZE * Math.max(...Object.values(bucketIcons).map((i) => i.widthRatio ?? 1));
 </script>
 
 <span class="name">
-  <span class="icon"><Icon svg={icon.svg} size={14} widthRatio={icon.widthRatio} /></span>
+  <span class="icon" style:width={aligned ? `${widest}px` : null}
+    ><Icon svg={icon.svg} size={SIZE} widthRatio={icon.widthRatio} /></span
+  >
   {BUCKET_LABELS[bucket]}
 </span>
 

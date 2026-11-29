@@ -12,13 +12,28 @@
   interface Props {
     bucket: Bucket;
     active: boolean; // the selected tab, when buckets are shown as tabs
+    autofocus: boolean; // its add row takes focus on open
     loading: boolean; // the tasks aren't read yet
     retrying: boolean; // and reading them failed once: it goes on, so say it's still at it
     tasks: Task[];
     done: Task[]; // done today, newest first
   }
 
-  let { bucket, active, loading, retrying, tasks, done }: Props = $props();
+  let { bucket, active, autofocus, loading, retrying, tasks, done }: Props = $props();
+
+  // "Loading tasks" only once the wait is long enough to notice: read from this device, the
+  // tasks are usually there at once, and the message would just flash up
+  const LOADING_DELAY_MS = 300;
+  let slow = $state(false);
+  $effect(() => {
+    slow = false;
+    if (!loading) return;
+    const timer = setTimeout(() => (slow = true), LOADING_DELAY_MS);
+    return () => clearTimeout(timer);
+  });
+
+  // Just the add row: nothing under it to scroll past
+  const empty = $derived(!tasks.length && !done.length && !(loading && slow));
 </script>
 
 <section
@@ -28,43 +43,45 @@
 >
   <h2 id="heading-{bucket}"><BucketName {bucket} /></h2>
 
-  <div class="list">
-    <!-- Scrolls on desktop, under the list's edge (.list::before) so that stays put -->
+  <div class="list" class:empty>
+    <!-- Scrolls on desktop, inside the list's edge (a border), so that stays put -->
     <div class="scroll">
       <!-- New tasks land at the top of a list, so the row to write one sits there -->
-      <AddTask {bucket} autofocus={bucket === 'today'} disabled={loading} />
-      {#if loading}
-        <p class="loading"><span class="spinner" aria-hidden="true"></span>{retrying ? 'Trying again...' : 'Loading tasks...'}</p>
-      {/if}
-      <ul>
-        {#each tasks as task, i (task.id)}
-          <TaskRow {task} first={i === 0} last={i === tasks.length - 1} />
-        {/each}
-      </ul>
-      {#if done.length}
-        <!-- The whole line opens and closes the done rows; "see history" sits on it, by the arrow -->
-        <div class="done-head">
-          <button
-            class="done-toggle"
-            aria-expanded={doneRows.open}
-            aria-controls="done-{bucket}"
-            onclick={toggleDoneRows}
-          >
-            {done.length} done today
-            <span class="caret" class:closed={!doneRows.open}><Icon svg={ui.caretDown} size={12} /></span>
-          </button>
-          <button class="see-history" aria-label="See done history" onclick={openDoneView}>see history</button>
-        </div>
-      {/if}
-      <!-- Always there while open, even empty, so the first task done glides in: a row only
-           glides when its own list adds it. Closed, a ticked task fades away instead. -->
-      {#if doneRows.open}
-        <ul id="done-{bucket}" aria-label={done.length ? `Done today in ${BUCKET_LABELS[bucket]}` : undefined}>
-          {#each done as task (task.id)}
-            <DoneRow {task} />
+      <AddTask {bucket} {autofocus} alone={empty} disabled={loading} />
+      <div class="rows">
+        {#if loading && slow}
+          <p class="loading"><span class="spinner" aria-hidden="true"></span>{retrying ? 'Trying again...' : 'Loading tasks...'}</p>
+        {/if}
+        <ul>
+          {#each tasks as task, i (task.id)}
+            <TaskRow {task} first={i === 0} last={i === tasks.length - 1} />
           {/each}
         </ul>
-      {/if}
+        {#if done.length}
+          <!-- The whole line opens and closes the done rows; "see history" sits on it, by the arrow -->
+          <div class="done-head">
+            <button
+              class="done-toggle"
+              aria-expanded={doneRows.open}
+              aria-controls="done-{bucket}"
+              onclick={toggleDoneRows}
+            >
+              {done.length} done today
+              <span class="caret" class:closed={!doneRows.open}><Icon svg={ui.caretDown} size={12} /></span>
+            </button>
+            <button class="see-history" aria-label="See done history" onclick={openDoneView}>see history</button>
+          </div>
+        {/if}
+        <!-- Always there while open, even empty, so the first task done glides in: a row only
+             glides when its own list adds it. Closed, a ticked task fades away instead. -->
+        {#if doneRows.open}
+          <ul id="done-{bucket}" aria-label={done.length ? `Done today in ${BUCKET_LABELS[bucket]}` : undefined}>
+            {#each done as task (task.id)}
+              <DoneRow {task} />
+            {/each}
+          </ul>
+        {/if}
+      </div>
     </div>
   </div>
 </section>
@@ -77,35 +94,37 @@
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 500;
     text-transform: lowercase;
   }
 
-  /* clip, not hidden: hidden would make the list a scroll box, and on phones the sticky add
-     row would stick inside it instead of to the page */
+  /* The white box with a thin edge is drawn by the list on desktop, and on phones by the add
+     row and the rows under it (see below) */
   .list {
     position: relative;
-    isolation: isolate; /* keeps the edge's z-index inside, so it scrolls under the phone tabs */
-    overflow: clip;
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: 0 0 10px var(--glow);
-  }
-
-  /* The glow's thin edge, drawn on top so rows and dividers don't cover it */
-  .list::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 2; /* above the sticky add row too */
-    border-radius: inherit;
-    box-shadow: inset 0 0 0 1px var(--glow-ring);
-    pointer-events: none;
+    isolation: isolate; /* keeps the sticky add row's z-index inside, so it scrolls under the phone tabs */
   }
 
   /* Below desktop width the buckets are tabs: only the selected one shows, and the tab
      already names it. */
   @media (max-width: 1099px) {
+    /* The add row sticks under the tabs while the page scrolls past, so the box is two: the
+       add row with the top edge and corners (see AddTask), and the rows with the rest. Each
+       draws its own edge, so the add row looks the same stuck as in place. */
+    /* clip, not hidden: hidden would make the rows a scroll box */
+    .rows {
+      overflow: clip;
+      border: 1px solid var(--glow-ring);
+      border-top: none;
+      border-radius: 0 0 var(--radius) var(--radius);
+      background: var(--surface);
+    }
+
+    /* Just the add row: it draws the whole box */
+    .empty .rows {
+      border: none;
+    }
+
     section.inactive {
       display: none;
     }
@@ -127,10 +146,15 @@
       max-height: 100%;
     }
 
+    /* clip, not hidden: hidden would make the list a scroll box */
     .list {
       display: flex;
       flex-direction: column;
       min-height: 0;
+      overflow: clip;
+      border: 1px solid var(--glow-ring);
+      border-radius: var(--radius);
+      background: var(--surface);
     }
 
     .scroll {
@@ -155,7 +179,7 @@
   .spinner {
     width: 14px;
     height: 14px;
-    margin: 0 7px; /* centred under the add row's 28px circle */
+    margin: 0 5px; /* centred under the add row's 24px circle */
     border: 2px solid currentColor;
     border-right-color: transparent;
     border-radius: 50%;
@@ -187,11 +211,11 @@
     width: 100%;
     padding: 10px 12px;
     border: none;
-    border-top: 1px solid var(--bg);
+    border-top: 1px solid var(--hairline);
     background: none;
     color: var(--muted);
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 500;
     text-align: left;
     cursor: pointer;
   }
@@ -243,6 +267,6 @@
 
   /* The same divider under the "add a task" row as between tasks */
   ul > :global(li:first-child) {
-    border-top: 1px solid var(--bg);
+    border-top: 1px solid var(--hairline);
   }
 </style>

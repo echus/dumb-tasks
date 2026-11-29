@@ -1,5 +1,5 @@
 import { liveQuery } from 'dexie';
-import { ANSWER_TIME, db, noteFault } from '../db';
+import { ANSWER_TIME, db } from '../db';
 import type { Task } from '../types';
 
 // The tasks as the database has them, for the app to show. A read that fails or never
@@ -56,7 +56,6 @@ export function watchTasks(wait = ANSWER_TIME, pauses = PAUSES): () => void {
 
   const giveUp = (e: unknown) => {
     if (stopped) return;
-    noteFault(e);
     error = e;
   };
   const timer = setTimeout(() => giveUp(new Error(`No answer from the database in ${wait / 1000} seconds.`)), wait);
@@ -65,7 +64,6 @@ export function watchTasks(wait = ANSWER_TIME, pauses = PAUSES): () => void {
   const failed = (e: unknown) => {
     if (failing || stopped) return;
     failing = true;
-    noteFault(e);
     reads?.unsubscribe();
     if (tries >= pauses.length) {
       clearTimeout(timer);

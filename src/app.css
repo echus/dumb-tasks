@@ -22,9 +22,10 @@
   /* Ink: the accent is the text colour itself, so the emoji circles are the only colour */
   --accent: var(--text);
   --on-accent: #121314;
-  /* Deadline badges shade from green (plenty of time) through yellow to red (due/overdue).
-     They're outlines; the -ink colours are what the outline and text use: the colours
-     themselves on the dark lists, darker on white so they stay readable. */
+  /* Status colours: red for a deadline that's due (and sync that needs attention), yellow for
+     one within the week, green for sync that's working. The -ink colours are what text uses:
+     the colours themselves on the dark lists, a little deeper on white, but kept bright so
+     the yellow doesn't turn brown. */
   --due-later: #39ff14;
   --due-near: #ffd000;
   --due-soon: #ff2d55;
@@ -38,13 +39,20 @@
   /* A soft grey fill for the chosen sync option. A faint one disappears on dark, so it is
      stronger here than on white */
   --fill-quiet: color-mix(in srgb, var(--muted) 26%, transparent);
+  /* The keyboard's focus, and a mouse over a menu option: a light tint over any background */
+  --tint-focus: color-mix(in srgb, var(--text) 8%, transparent);
 
-  /* A faint light edge and haze around the panels */
+  /* A faint edge around the lists and panels */
   --glow-ring: rgb(255 255 255 / 0.14);
-  --glow: rgb(255 255 255 / 0.08);
+  /* The thin lines between rows. Solid, mixed into the lists' colour, so two that meet (under
+     the sticky "add a task" row) don't show darker */
+  --hairline: color-mix(in srgb, white 7%, var(--surface));
+  /* A button raised off the lists' colour (.action): a shade lighter, as a shadow hardly
+     shows on dark */
+  --raised: color-mix(in srgb, white 9%, var(--surface));
 
   /* Icon circles: each task's fluoro colour with a little pale base mixed in, so they hold
-     their own beside the fluoro badges without blues turning dark on the grey lists.
+     their own beside the fluoro deadlines without blues turning dark on the grey lists.
      --on-tint colours the hover tick. */
   --tint-base: #f0f0f2;
   --on-tint: #1b1c1f;
@@ -70,14 +78,13 @@
   --cal-ink: #e6edf3;
   --cal-ink-bright: #0d1117; /* on the two brightest greens */
   --cal-ink-5: var(--cal-ink-bright);
-  --cal-outline: rgb(255 255 255 / 0.55); /* inside the picked day, and a day pointed at */
-  --cal-outline-deep: rgb(13 17 23 / 0.55); /* inside the two brightest greens */
-  --cal-today: #f5c518; /* the ring round today */
   /* Placeholder text: muted on the black page (anything darker gets lost) */
   --icon-quiet: var(--muted);
 
   /* Corners are only just softened */
   --radius: 4px;
+  /* What floats over the page (the menus) is a little rounder than the lists it covers */
+  --radius-float: 8px;
 
   --font-body: 'Inter', system-ui, sans-serif;
   --font-title: 'Inter Display', var(--font-body); /* logo, bucket names, tabs */
@@ -96,14 +103,15 @@
     --on-accent: #ffffff;
     /* Each dark enough to read as small text on white (4.5:1). Darkened yellow turns olive,
        so on white it's amber instead */
-    --due-later-ink: color-mix(in srgb, var(--due-later) 50%, black);
-    --due-near-ink: #9a6700;
-    --due-soon-ink: color-mix(in srgb, var(--due-soon) 80%, black);
+    --due-later-ink: #34b012;
+    --due-near-ink: #f0a800;
+    --due-soon-ink: #f22c52;
     --highlight: color-mix(in srgb, var(--due-near) 40%, transparent);
     --highlight-edge: transparent;
     --fill-quiet: color-mix(in srgb, var(--muted) 12%, transparent);
     --glow-ring: rgb(0 0 0 / 0.1);
-    --glow: transparent; /* no shadow on white: the edge is enough */
+    --hairline: color-mix(in srgb, black 7%, var(--surface));
+    --raised: var(--surface);
     --icon-quiet: color-mix(in srgb, var(--muted) 75%, var(--bg));
     --icon-disabled: color-mix(in srgb, var(--icon-quiet) 30%, var(--bg));
     --tint-base: var(--surface);
@@ -119,9 +127,6 @@
     --cal-ink: #1f2328;
     --cal-ink-bright: #1f2328;
     --cal-ink-5: #ffffff;
-    --cal-outline: rgb(31 35 40 / 0.4);
-    --cal-outline-deep: rgb(255 255 255 / 0.8);
-    --cal-today: #ffcf33;
 
     color-scheme: light;
   }
@@ -134,14 +139,15 @@
   --muted: #5f6269;
   --border-strong: #a9abb1;
   --on-accent: #ffffff;
-  --due-later-ink: color-mix(in srgb, var(--due-later) 50%, black);
-  --due-near-ink: #9a6700;
-  --due-soon-ink: color-mix(in srgb, var(--due-soon) 80%, black);
+  --due-later-ink: #34b012;
+  --due-near-ink: #f0a800;
+  --due-soon-ink: #f22c52;
   --highlight: color-mix(in srgb, var(--due-near) 40%, transparent);
   --highlight-edge: transparent;
   --fill-quiet: color-mix(in srgb, var(--muted) 12%, transparent);
   --glow-ring: rgb(0 0 0 / 0.1);
-  --glow: transparent; /* no shadow on white: the edge is enough */
+  --hairline: color-mix(in srgb, black 7%, var(--surface));
+  --raised: var(--surface);
   --icon-quiet: color-mix(in srgb, var(--muted) 75%, var(--bg));
   --icon-disabled: color-mix(in srgb, var(--icon-quiet) 30%, var(--bg));
   --tint-base: var(--surface);
@@ -157,9 +163,6 @@
   --cal-ink: #1f2328;
   --cal-ink-bright: #1f2328;
   --cal-ink-5: #ffffff;
-  --cal-outline: rgb(31 35 40 / 0.4);
-  --cal-outline-deep: rgb(255 255 255 / 0.8);
-  --cal-today: #ffcf33;
 
   color-scheme: light;
 }
@@ -223,11 +226,145 @@ input {
   color: inherit;
 }
 
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+/* One focus style for the whole app: a light tint, laid over the element's own background so
+   coloured ones (the task circles, the calendar's days) keep their colour. Important, as most
+   buttons reset their background. Not text fields - they match :focus-visible even when
+   clicked, and the caret shows where they are. */
+:focus-visible:not(input, textarea) {
+  outline: none;
+  border-radius: var(--radius); /* where the element doesn't set its own, like the task circles */
+  background-image: linear-gradient(var(--tint-focus), var(--tint-focus)) !important;
 }
+
+/* A switch: a track with its options side by side, the chosen one raised on it like a card
+   (the theme in AppMenu, the sync service in SyncSection). The chosen button has
+   aria-pressed or aria-selected. */
+.switch {
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--fill-quiet);
+}
+
+.switch > button {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-family: var(--font-title);
+  font-variation-settings: var(--title-opsz);
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-transform: lowercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.switch > button:hover {
+  color: var(--text);
+}
+
+.switch > button:is([aria-pressed='true'], [aria-selected='true']) {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+}
+
+/* Buttons: pills raised like the switch's chosen option (above), with a faint edge and a
+   small shadow, so they read as something to press. In the menus and on the error pages.
+   .quiet is just words, for a way out (Cancel, Disconnect). */
+.action {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--raised);
+  box-shadow:
+    0 0 0 1px var(--glow-ring),
+    0 1px 2px rgb(0 0 0 / 0.15);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.action:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 5%, var(--raised));
+  box-shadow:
+    0 0 0 1px var(--glow-ring),
+    0 2px 5px rgb(0 0 0 / 0.18);
+}
+
+.action:active:not(:disabled) {
+  box-shadow:
+    0 0 0 1px var(--glow-ring),
+    0 0 1px rgb(0 0 0 / 0.15);
+}
+
+.action.quiet,
+.action.quiet:is(:hover, :active):not(:disabled) {
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+.action.quiet:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The header's panels (SyncMenu, AppMenu). Placed against the header's button row (see App),
+   so the right edge lines up with the header's, not with the button's */
+.menu-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 5;
+  width: min(300px, calc(100vw - 2 * var(--gutter)));
+  margin-top: 4px;
+  border-radius: var(--radius-float);
+  /* Like the task menu (TaskRow): the lists' colour and faint edge, lifted by a soft shadow */
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--glow-ring),
+    0 4px 16px rgb(0 0 0 / 0.08);
+}
+
+.menu-panel section {
+  padding: 14px 16px;
+}
+
+.menu-panel > * + * {
+  border-top: 1px solid var(--hairline);
+}
+
+.menu-panel p {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.menu-panel p a {
+  color: inherit;
+}
+
+.menu-panel .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 
 /* Dragging a task: a copy of its row follows the pointer (see drag-and-drop.ts) */
 .drag-preview {
@@ -277,7 +414,7 @@ input:focus-visible {
   color: var(--text);
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.6;
   text-transform: lowercase;
   white-space: nowrap;

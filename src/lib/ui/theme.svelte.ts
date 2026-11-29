@@ -29,7 +29,7 @@ function syncThemeColor() {
   }
 }
 
-function setTheme(next: Theme) {
+export function setTheme(next: Theme) {
   theme.current = next;
   try {
     if (next === 'system') localStorage.removeItem('theme');
@@ -40,10 +40,6 @@ function setTheme(next: Theme) {
   if (next === 'system') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = next;
   syncThemeColor();
-}
-
-export function toggleTheme() {
-  setTheme(effectiveTheme() === 'dark' ? 'light' : 'dark');
 }
 
 if (systemQuery) {

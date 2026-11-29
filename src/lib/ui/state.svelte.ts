@@ -22,10 +22,13 @@ export const drag = $state<{
 }>({ id: null, overTab: null });
 
 /**
- * The sync menu: open from its button, or from the install pill, which also asks it to point
- * out the install steps.
+ * The header's panels, one open at a time: the sync menu, or the app menu - open from its
+ * button, or from the install pill, which also asks it to point out the install steps.
  */
-export const menu = $state<{ open: boolean; highlight: 'install' | null }>({ open: false, highlight: null });
+export const menu = $state<{ open: 'sync' | 'app' | null; highlight: 'install' | null }>({
+  open: null,
+  highlight: null,
+});
 
 /** Whether the tasks done today show, in every list. Open unless closed on this device. */
 export const doneRows = $state({ open: savedDoneOpen() });

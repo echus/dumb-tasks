@@ -3,22 +3,21 @@
   import BucketList from './components/BucketList.svelte';
   import BucketName from './components/BucketName.svelte';
   import DoneDays from './components/DoneDays.svelte';
-  import Icon from './components/Icon.svelte';
-  import HistoryButtons from './components/HistoryButtons.svelte';
+  import AppMenu from './components/AppMenu.svelte';
   import InstallPill from './components/InstallPill.svelte';
   import Outdated from './components/Outdated.svelte';
   import PageFooter from './components/PageFooter.svelte';
   import SyncMenu from './components/SyncMenu.svelte';
-  import ThemeToggle from './components/ThemeToggle.svelte';
+  import UndoButton from './components/UndoButton.svelte';
   import Unreadable from './components/Unreadable.svelte';
+  import { shortcutBucket } from '$lib/startup';
   import { sync } from '$lib/sync/sync.svelte';
   import { isDemoTask } from '$lib/tasks/demo-tasks';
   import { stored } from '$lib/tasks/stored.svelte';
   import { byCompletion, byPosition, doneToday, isActive } from '$lib/tasks/tasks';
   import { BUCKETS, type Bucket, type Task } from '$lib/types';
   import { clock, drag } from '$lib/ui/state.svelte';
-  import { closeDoneView, doneView, openDoneView } from '$lib/ui/done-view.svelte';
-  import * as ui from '$lib/ui/icons';
+  import { closeDoneView, doneView } from '$lib/ui/done-view.svelte';
 
   // Undefined until the first read (see main.ts): the lists say "Loading tasks" till then
   const tasks = $derived(stored.tasks);
@@ -49,6 +48,10 @@
   // How long the intro takes to open up. At once for people who ask for less motion
   const REVEAL = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300;
 
+  // Opened from an app shortcut: that list, ready to type in. Otherwise Today's add row
+  // takes focus.
+  const shortcut = shortcutBucket();
+
   // Which bucket shows when they're tabs (below desktop width). Kept for this session only,
   // so a refresh stays put but a fresh visit opens on today.
   function savedTab(): Bucket {
@@ -60,7 +63,7 @@
     }
     return 'today';
   }
-  let activeTab = $state<Bucket>(savedTab());
+  let activeTab = $state<Bucket>(shortcut ?? savedTab());
   $effect(() => {
     try {
       sessionStorage.setItem('tab', activeTab);
@@ -69,8 +72,10 @@
     }
   });
 
-  // The phone tab bar sticks to the top, so each list's add row sticks just below it.
-  let barHeight = $state(0);
+  // The phone tab bar sticks to the top, so each list's add row sticks just below it: at its
+  // exact height, fraction and all, so they meet without a gap. No bar on desktop.
+  let barSize = $state<ResizeObserverSize[]>();
+  const stickyTop = $derived(barSize?.[0]?.blockSize ?? 0);
 </script>
 
 <header>
@@ -86,8 +91,8 @@
         closeDoneView();
       }}
       ><svg class="mark" viewBox="0 0 16 16" aria-hidden="true">
-        <circle cx="8" cy="8" r="8" />
-        <path d="M4.5 8.3 7 10.8 11.5 5.5" />
+        <circle cx="8" cy="8" r="7.25" />
+        <path d="M4.8 8.3 7 10.5 11.2 5.7" />
       </svg>dumb tasks</a
     >
   </h1>
@@ -95,20 +100,11 @@
     {#if !stopped}
       <!-- Not to be used until the tasks are here -->
       <span class="needs-tasks" inert={tasks === undefined}>
-        <HistoryButtons />
-        <button
-          class="done-days"
-          aria-label="Done tasks"
-          title="Done tasks"
-          aria-pressed={doneView.open}
-          onclick={() => (doneView.open ? closeDoneView() : openDoneView())}
-        >
-          <Icon svg={ui.doneDays} size={18} />
-        </button>
+        <UndoButton />
         <SyncMenu />
       </span>
     {/if}
-    <ThemeToggle />
+    <AppMenu {stopped} loading={tasks === undefined} />
   </div>
 </header>
 
@@ -135,7 +131,7 @@
     </div>
   {/if}
 
-  <div class="bar" bind:clientHeight={barHeight}>
+  <div class="bar" bind:borderBoxSize={barSize}>
     <!-- Dropping a dragged task on a tab sends it to the end of that list, without switching
          tabs; holding it there opens the tab (see drag-and-drop.ts) -->
     <div class="tabs" role="tablist" aria-label="Buckets">
@@ -152,11 +148,12 @@
     </div>
   </div>
 
-  <main style:--sticky-top="{barHeight}px">
+  <main style:--sticky-top="{stickyTop}px">
     {#each BUCKETS as bucket (bucket)}
       <BucketList
         {bucket}
         active={activeTab === bucket}
+        autofocus={bucket === (shortcut ?? 'today')}
         loading={tasks === undefined}
         retrying={stored.retrying}
         tasks={grouped[bucket]}
@@ -181,7 +178,7 @@
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
     font-size: 1.25rem;
-    font-weight: 700;
+    font-weight: 500;
     letter-spacing: -0.01em;
     white-space: nowrap;
   }
@@ -203,23 +200,6 @@
     display: contents;
   }
 
-  /* Like the other header buttons (HistoryButtons, ThemeToggle) */
-  .done-days {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border: none;
-    background: none;
-    color: var(--ink-faded);
-    cursor: pointer;
-  }
-
-  .done-days:hover,
-  .done-days[aria-pressed='true'] {
-    color: var(--accent);
-  }
-
   /* A ticked circle, matching the task icons */
   .mark {
     width: 0.8em;
@@ -228,19 +208,21 @@
     vertical-align: -0.05em;
   }
 
-  .mark circle {
-    fill: var(--accent);
-  }
-
+  /* An outline, in ink, about as heavy as the name beside it */
+  .mark circle,
   .mark path {
     fill: none;
-    stroke: var(--on-accent);
-    stroke-width: 2;
+    stroke: var(--accent);
+    stroke-width: 1.5;
   }
 
+  /* Small and quiet, so the lists still lead */
   .intro p {
-    margin: 4px 0 8px;
+    max-width: 60ch;
+    margin: 4px 0 10px;
     color: var(--muted);
+    font-size: 0.9em;
+    line-height: 1.5;
   }
 
   /* Tabs stay reachable while scrolling a long list */
@@ -249,30 +231,34 @@
     top: 0;
     z-index: 2;
     margin: 0 calc(-1 * var(--gutter));
-    padding: 0 var(--gutter) 8px;
+    padding: 0 var(--gutter) 12px;
     background: var(--bg);
   }
 
-  /* Phone layout: the tabs are plain text like the desktop bucket names; the selected one
-     is in ink and underlined, the rest grey */
+  /* Phone layout: the tabs are plain text like the desktop bucket names, on a thin line
+     across the bar; the selected one is in ink and underlined on that line, the rest grey */
   .tabs {
     display: flex;
     gap: 2px;
     padding-top: 8px;
+    border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, var(--bg));
   }
 
-  /* Side padding shrinks on narrow phones so all four tabs, icons included, fit */
+  /* An equal share of the width each, the name centred in it. Side padding shrinks on narrow
+     phones so all four tabs, icons included, fit */
   .tabs button {
     position: relative;
-    padding: 8px clamp(6px, (100vw - 300px) / 8, 12px) 5px;
-    margin-bottom: 4px; /* the underline sits close under the name; this keeps the gap below */
+    flex: 1 1 0;
+    padding: 8px clamp(4px, (100vw - 300px) / 8, 12px) 7px;
+    text-align: center;
+    white-space: nowrap;
     border: none;
     background: none;
     color: var(--ink-faded);
     font-family: var(--font-title);
     font-variation-settings: var(--title-opsz);
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 500;
     text-transform: lowercase;
     cursor: pointer;
   }
@@ -288,7 +274,7 @@
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 0;
+    bottom: -1px; /* over the bar's line */
     height: 1px;
     background: var(--accent);
   }

@@ -1,5 +1,20 @@
 import { addTask } from './tasks/tasks';
+import { BUCKETS, type Bucket } from './types';
 import { runsInstalled } from './ui/install.svelte';
+
+/**
+ * The list an app shortcut opens (the manifest's `shortcuts`: long-press the app icon), with
+ * its add row ready to type in. The address loses the param, so a reload opens as usual.
+ */
+export function shortcutBucket(): Bucket | null {
+  const params = new URLSearchParams(location.search);
+  const bucket = params.get('add');
+  if (!bucket) return null;
+  params.delete('add');
+  const rest = params.toString();
+  history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : '') + location.hash);
+  return BUCKETS.includes(bucket as Bucket) ? (bucket as Bucket) : null;
+}
 
 /**
  * Text shared from another Android app arrives as query params; add it to Today once. Only in
