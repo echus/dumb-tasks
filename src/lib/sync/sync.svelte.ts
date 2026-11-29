@@ -1,5 +1,5 @@
 import { DRIVE_AVAILABLE } from '../config';
-import { db as shown, type Database } from '../db';
+import { db as shown, FIRST_DATABASE, type Database } from '../db';
 import { DriveAuthError, DriveBackend, fetchEmail, ORIGIN as DRIVE_ORIGIN } from './drive';
 import { SignedOutError, startFrom, syncWith } from './engine';
 import { loadGoogle, refreshToken, signIn, signOut } from './google-auth';
@@ -56,6 +56,7 @@ export function createSync(db: Database) {
   // A quiet sign-in failed (e.g. signed out of Google in this browser): the next try shows
   // Google's full sign-in. It can't follow straight on, as the popup needs a fresh click.
   let fullSignIn = false;
+  let stopped = false;
   const listening = new AbortController(); // ends the listeners that start syncs
   let interval: ReturnType<typeof setInterval> | undefined;
 
@@ -75,10 +76,13 @@ export function createSync(db: Database) {
     }
   }
 
-  /** One sync at a time across this device's open tabs, as they share its file and settings. */
+  // The first list's is named from before WebDAV and lists; kept so tabs still on an older
+  // version take turns with this one
+  const lock = db.name === FIRST_DATABASE ? 'drive-sync' : `sync ${db.name}`;
+
+  /** One sync of a list at a time across this device's open tabs, as they share its file and settings. */
   function oneAtATime(fn: () => Promise<void>): Promise<void> {
-    // Named before WebDAV; kept so tabs still on an older version take turns with this one
-    return navigator.locks ? navigator.locks.request('drive-sync', fn) : fn();
+    return navigator.locks ? navigator.locks.request(lock, fn) : fn();
   }
 
   /**
@@ -321,6 +325,7 @@ export function createSync(db: Database) {
   async function start() {
     device = await deviceId(db);
     settings = await loadSettings(db);
+    if (stopped) return; // while it loaded
     show();
 
     onLocalChange((now) => {
@@ -360,6 +365,7 @@ export function createSync(db: Database) {
    * sync that is running finishes, both into this sync's own database.
    */
   async function stop() {
+    stopped = true;
     listening.abort();
     clearInterval(interval);
     onLocalChange(() => {});
@@ -382,8 +388,38 @@ export function createSync(db: Database) {
 
 export type Sync = ReturnType<typeof createSync>;
 
-// The sync of the tasks the app shows: what the sync menu reads and what its buttons call
-const open = createSync(shown);
-export const sync = open.state;
-export const startSync = open.start;
-export const { syncNow, connectDrive, reconnectDrive, connectWebDav, reconnectWebDav, disconnect } = open;
+// The sync of the open list: what the sync menu reads and what its buttons call
+let open = $state.raw(createSync(shown));
+
+/** The open list's sync state. */
+export const sync = {} as Sync['state'];
+for (const key of Object.keys(open.state) as (keyof Sync['state'])[]) {
+  Object.defineProperty(sync, key, {
+    enumerable: true,
+    get: () => open.state[key],
+    set: (value: never) => (open.state[key] = value),
+  });
+}
+
+export const syncNow = () => open.syncNow();
+export const connectDrive = () => open.connectDrive();
+export const reconnectDrive = () => open.reconnectDrive();
+export const connectWebDav = (...account: Parameters<Sync['connectWebDav']>) => open.connectWebDav(...account);
+export const reconnectWebDav = (password: string) => open.reconnectWebDav(password);
+export const disconnect = () => open.disconnect();
+
+/** Syncs the database the app shows now. Called at startup, and after a switch and stopSync. */
+export function startSync(): Promise<void> {
+  open = createSync(shown);
+  return open.start();
+}
+
+/**
+ * Ends the sync of the list that was open (see `stop`), and shows no sync until startSync:
+ * what it showed was about that list. Settles once that sync is over.
+ */
+export function stopSync(): Promise<void> {
+  const was = open;
+  open = createSync(shown);
+  return was.stop();
+}

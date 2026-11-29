@@ -454,7 +454,7 @@ web app manifest has widgets only on Windows.
 src/lib/lists.svelte.ts        the lists on this device, the open list and the switch
 src/lib/db.ts                  opens the database of a list
 src/lib/sync/sync.svelte.ts    createSync(db) in place of module state
-src/components/                list switcher and the merge question
+src/components/sync-menu/      list switcher and the merge question
 worker/index.ts                one cookie for each Drive connection
 ```
 
@@ -472,8 +472,7 @@ server or does not sync.
   it
 - Disconnect keeps the list on the device. Delete is a separate action that asks first
 - Two lists cannot sync with the same destination - they would merge into one
-- Each list has its own tasks, sync connection, device id, colour version and last WebDAV
-  write time
+- Each list has its own tasks, sync connection, device id and colour version
 - The lists with their labels and the list that was open last are in localStorage - the
   switcher draws without opening every database
 - Demo tasks go in the first list only
@@ -500,7 +499,7 @@ lists.svelte.ts         opens the new database once no task write is running
 undo history            cleared - its steps belong to the old list
   |
   v
-App.svelte              mounted again so its live query reads the new database
+tasks/stored.svelte.ts  reads the tasks of the new database
   |
   v
 sync of the new list    removes old tasks and syncs
@@ -549,5 +548,4 @@ that list.
 - Let the user change the icon?
 - A setting for day and month order?
 - Remind people who do not sync to save a backup?
-- List switcher in the header or only in the sync menu?
 - Named lists that never sync?

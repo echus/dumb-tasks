@@ -45,6 +45,14 @@ export function showOutdated() {
   outdated = true;
 }
 
+/** Back to loading, for another database's tasks. */
+export function forgetTasks() {
+  tasks = undefined;
+  error = null;
+  outdated = false;
+  retrying = false;
+}
+
 /** What watchTasks needs of the page: whether it shows, and word when that changes. */
 export type Page = Pick<Document, 'hidden' | 'addEventListener' | 'removeEventListener'>;
 

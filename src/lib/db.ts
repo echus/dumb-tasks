@@ -24,9 +24,17 @@ export function createDatabase(name: string): Database {
   return db;
 }
 
-// What the app shows and edits. Sync is handed its database (see createSync) and doesn't
-// read this one.
-export const db = createDatabase('dumb-tasks');
+/** The first list's database: the only one before lists, which installed apps have. */
+export const FIRST_DATABASE = 'dumb-tasks';
+
+// The database of the open list (see lists.svelte.ts): what the app shows and edits. Sync is
+// handed its database (see createSync) and doesn't read this one, as it can outlast a switch.
+export let db = createDatabase(FIRST_DATABASE);
+
+/** Makes `next` the database the app shows and edits. */
+export function showDatabase(next: Database) {
+  db = next;
+}
 
 /** How long the database gets to answer before the app says it can't read the tasks. */
 export const ANSWER_TIME = 10_000;

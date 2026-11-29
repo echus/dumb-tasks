@@ -32,6 +32,13 @@ function refresh() {
   history.canRedo = redoStack.length > 0;
 }
 
+/** Forgets every step, as they belong to the list that was open. */
+export function clearHistory() {
+  undoStack.length = 0;
+  redoStack.length = 0;
+  refresh();
+}
+
 /**
  * Runs a task action and records it as one undo step. `ids` are the tasks it touches;
  * pass null when the action creates a task and returns its id. The action runs inside a

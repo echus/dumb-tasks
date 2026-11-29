@@ -1,0 +1,210 @@
+// @vitest-environment jsdom
+// @vitest-environment-options {"url": "https://dumbtasks.app/"}
+import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FakeDav } from '../helpers/fake-dav';
+import { serve } from '../helpers/fake-server';
+import { setUpDevice } from '../helpers/test-device';
+import type { Task } from '$lib/types';
+
+let dav: FakeDav;
+let other: FakeDav;
+
+/** A tab of the app, opened or reloaded. Each has its own copy of every module. */
+async function openTab() {
+  vi.resetModules();
+  const tab = {
+    ...(await import('$lib/lists.svelte')),
+    ...(await import('$lib/sync/sync.svelte')),
+    ...(await import('$lib/tasks/tasks')),
+    ...(await import('$lib/tasks/history.svelte')),
+    stored: (await import('$lib/tasks/stored.svelte')).stored,
+    database: await import('$lib/db'),
+  };
+  tabs.push(tab);
+  await tab.startLists();
+  return tab;
+}
+type Tab = Awaited<ReturnType<typeof openTab>>;
+let tabs: { stopSync(): Promise<void>; database: typeof import('$lib/db') }[] = [];
+
+/** Waits for the tab to show these tasks, leaving out the demo tasks. */
+async function expectShown(tab: Tab, texts: string[]) {
+  const { isDemoTask } = await import('$lib/tasks/demo-tasks');
+  await vi.waitFor(() => {
+    const tasks = (tab.stored.tasks ?? [{ text: 'Loading tasks' } as Task]).filter((t) => !isDemoTask(t));
+    expect(tasks.map((t) => t.text)).toEqual(texts);
+  });
+}
+
+const onServer = (server: FakeDav, text: string) => [...server.files.values()].some((f) => f.content.includes(text));
+
+beforeEach(() => {
+  dav = new FakeDav();
+  other = new FakeDav('https://dav.example.org/files/', 'someone', 'other secret');
+  vi.stubGlobal('fetch', vi.fn(serve(dav, other)));
+  setUpDevice();
+  vi.useFakeTimers({ toFake: ['setInterval'] });
+});
+
+afterEach(async () => {
+  // Stopped and closed, or a tab's listeners would sync with the next test's servers
+  await Promise.all(tabs.map((tab) => tab.stopSync()));
+  await new Promise((resolve) => setTimeout(resolve, 30)); // what opening a list started is over
+  for (const tab of tabs) tab.database.db.close();
+  tabs = [];
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+  sessionStorage.clear();
+  for (const name of await Dexie.getDatabaseNames()) await Dexie.delete(name);
+});
+
+describe('the first list', () => {
+  it('is open on a first visit, in the database installed apps have', async () => {
+    const tab = await openTab();
+    expect(tab.lists).toMatchObject({ open: tab.FIRST, all: [{ id: tab.FIRST, label: '' }] });
+    expect(tab.database.db.name).toBe('dumb-tasks');
+    await tab.addTask('buy milk');
+    await expectShown(tab, ['buy milk']);
+  });
+
+  it('is the only one with demo tasks', async () => {
+    const tab = await openTab();
+    const { isDemoTask } = await import('$lib/tasks/demo-tasks');
+    await vi.waitFor(() => expect(tab.stored.tasks?.some(isDemoTask)).toBe(true));
+    await tab.switchTo(tab.addList().id);
+    await vi.waitFor(() => expect(tab.stored.tasks).toEqual([]));
+  });
+});
+
+describe('a switch', () => {
+  it('shows the tasks of the other list, and keeps each list apart', async () => {
+    const tab = await openTab();
+    await tab.addTask('buy milk');
+    const second = tab.addList();
+
+    await tab.switchTo(second.id);
+    expect(tab.lists.open).toBe(second.id);
+    expect(tab.database.db.name).toBe(`dumb-tasks-${second.id}`);
+    await expectShown(tab, []);
+    await tab.addTask('water plants');
+    await expectShown(tab, ['water plants']);
+
+    await tab.switchTo(tab.FIRST);
+    await expectShown(tab, ['buy milk']);
+  });
+
+  it('forgets the undo steps of the list that was open', async () => {
+    const tab = await openTab();
+    await tab.track(null, () => tab.addTask('buy milk'));
+    expect(tab.history.canUndo).toBe(true);
+
+    await tab.switchTo(tab.addList().id);
+    expect(tab.history.canUndo).toBe(false);
+    await tab.undo();
+    await tab.switchTo(tab.FIRST);
+    await expectShown(tab, ['buy milk']);
+  });
+
+  it('ignores a list that does not exist', async () => {
+    const tab = await openTab();
+    await tab.switchTo('gone');
+    expect(tab.lists.open).toBe(tab.FIRST);
+  });
+
+  it('takes the last of several asked for at once', async () => {
+    const tab = await openTab();
+    const [a, b] = [tab.addList(), tab.addList()];
+    tab.switchTo(a.id);
+    tab.switchTo(tab.FIRST);
+    await tab.switchTo(b.id);
+    expect(tab.lists.open).toBe(b.id);
+    expect(tab.database.db.name).toBe(`dumb-tasks-${b.id}`);
+  });
+});
+
+describe('sync', () => {
+  it('is each list’s own, and names the list', async () => {
+    const tab = await openTab();
+    await tab.connectWebDav(dav.root, dav.username, dav.password);
+    const second = tab.addList();
+
+    await tab.switchTo(second.id);
+    expect(tab.sync.service).toBeNull();
+    await tab.connectWebDav(other.root, other.username, other.password);
+    await tab.addTask('water plants');
+    await tab.syncNow();
+    expect(onServer(other, 'water plants')).toBe(true);
+    expect(onServer(dav, 'water plants')).toBe(false);
+
+    await tab.switchTo(tab.FIRST);
+    await vi.waitFor(() => expect(tab.sync.account).toBe(`${dav.username} on ${new URL(dav.root).host}`));
+    expect(tab.lists.all.map((l: { label: string }) => l.label)).toEqual([
+      `${dav.username} on ${new URL(dav.root).host}`,
+      'someone on dav.example.org',
+    ]);
+  });
+
+  it('keeps the name of a list that no longer syncs', async () => {
+    const tab = await openTab();
+    await tab.connectWebDav(dav.root, dav.username, dav.password);
+    await vi.waitFor(() => expect(tab.lists.all[0].label).not.toBe(''));
+    const label = tab.lists.all[0].label;
+    await tab.disconnect();
+    expect(tab.sync.service).toBeNull();
+    expect(tab.lists.all[0].label).toBe(label);
+  });
+
+  it('pushes the edits that wait in the list that is left, to its own server', async () => {
+    const tab = await openTab();
+    await tab.connectWebDav(dav.root, dav.username, dav.password);
+    const id = (await tab.addTask('buy milk'))!;
+    await tab.syncNow();
+    await tab.editText(id, 'buy oat milk');
+    expect(tab.sync.changesWaiting).toBe(true);
+
+    await tab.switchTo(tab.addList().id);
+    await vi.waitFor(() => expect(onServer(dav, 'buy oat milk')).toBe(true), { timeout: 2_500 });
+    await expectShown(tab, []);
+  });
+});
+
+describe('the open list', () => {
+  it('stays open in this tab after a reload', async () => {
+    const tab = await openTab();
+    const second = tab.addList();
+    await tab.switchTo(second.id);
+    await tab.addTask('water plants');
+
+    const reloaded = await openTab();
+    expect(reloaded.lists.open).toBe(second.id);
+    await expectShown(reloaded, ['water plants']);
+  });
+
+  it('is the list opened last, in a new tab', async () => {
+    const tab = await openTab();
+    const second = tab.addList();
+    await tab.switchTo(second.id);
+
+    sessionStorage.clear(); // a new tab has none
+    const fresh = await openTab();
+    expect(fresh.lists.open).toBe(second.id);
+    expect(fresh.lists.all).toHaveLength(2);
+  });
+
+  it('is the first list when the saved one is gone', async () => {
+    sessionStorage.setItem('list', 'gone');
+    const tab = await openTab();
+    expect(tab.lists.open).toBe(tab.FIRST);
+  });
+
+  it('sees a list another tab adds', async () => {
+    const tab = await openTab();
+    const added = [{ id: tab.FIRST, label: '' }, { id: 'abc', label: 'me@example.com' }];
+    localStorage.setItem('lists', JSON.stringify(added));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'lists' }));
+    expect(tab.lists.all).toEqual(added);
+  });
+});
