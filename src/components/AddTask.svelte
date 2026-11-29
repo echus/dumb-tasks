@@ -6,7 +6,7 @@
   import { BUCKET_LABELS, type Bucket } from '$lib/types';
 
   // A row at the top of every list, like a task still to be written. Only Today's takes
-  // focus on open, so one tap captures a thought. Not to type in while the tasks load.
+  // focus on open (or the list an app shortcut opens), so one tap captures a thought. Not to type in while the tasks load.
   let {
     bucket,
     autofocus = false,

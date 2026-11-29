@@ -220,6 +220,14 @@ test('shows done tasks by day, and closes with the back button', async ({ page }
   await expect(page.getByLabel('New task in Today')).toBeVisible();
 });
 
+test('opens a list from an app shortcut, ready to type in', async ({ page }) => {
+  await page.goto('/?add=month');
+  await expect(page.getByLabel('New task in Month')).toBeFocused();
+  // The phone tabs, hidden at this desktop width
+  await expect(page.locator('[data-tab="month"]')).toHaveAttribute('aria-selected', 'true');
+  expect(new URL(page.url()).search).toBe('');
+});
+
 test('puts the caret where the text was clicked, to edit it there', async ({ page }) => {
   await page.goto('/');
   const newTask = page.getByLabel('New task in Today');

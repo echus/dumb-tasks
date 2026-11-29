@@ -3,7 +3,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '$lib/db';
-import { handleShareTarget } from '$lib/startup';
+import { handleShareTarget, shortcutBucket } from '$lib/startup';
 
 /** The app opened at this address, installed or in a browser tab. */
 function open(search: string, installed: boolean) {
@@ -15,6 +15,22 @@ const texts = async () => (await db.tasks.toArray()).map((t) => t.text);
 
 beforeEach(() => db.tasks.clear());
 afterEach(() => vi.unstubAllGlobals());
+
+describe('shortcutBucket', () => {
+  it('gives the list an app shortcut opens, and drops it from the address', () => {
+    open('?add=week#done', true);
+    expect(shortcutBucket()).toBe('week');
+    expect(location.search).toBe('');
+    expect(location.hash).toBe('#done');
+    expect(shortcutBucket()).toBeNull(); // as after a reload
+  });
+
+  it('keeps other params, and ignores a list that does not exist', () => {
+    open('?add=someday&text=hi', true);
+    expect(shortcutBucket()).toBeNull();
+    expect(location.search).toBe('?text=hi');
+  });
+});
 
 describe('handleShareTarget', () => {
   it('adds text shared to the installed app to Today, once', async () => {

@@ -10,6 +10,7 @@
   import SyncMenu from './components/SyncMenu.svelte';
   import UndoButton from './components/UndoButton.svelte';
   import Unreadable from './components/Unreadable.svelte';
+  import { shortcutBucket } from '$lib/startup';
   import { sync } from '$lib/sync/sync.svelte';
   import { isDemoTask } from '$lib/tasks/demo-tasks';
   import { stored } from '$lib/tasks/stored.svelte';
@@ -47,6 +48,10 @@
   // How long the intro takes to open up. At once for people who ask for less motion
   const REVEAL = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300;
 
+  // Opened from an app shortcut: that list, ready to type in. Otherwise Today's add row
+  // takes focus.
+  const shortcut = shortcutBucket();
+
   // Which bucket shows when they're tabs (below desktop width). Kept for this session only,
   // so a refresh stays put but a fresh visit opens on today.
   function savedTab(): Bucket {
@@ -58,7 +63,7 @@
     }
     return 'today';
   }
-  let activeTab = $state<Bucket>(savedTab());
+  let activeTab = $state<Bucket>(shortcut ?? savedTab());
   $effect(() => {
     try {
       sessionStorage.setItem('tab', activeTab);
@@ -154,6 +159,7 @@
       <BucketList
         {bucket}
         active={activeTab === bucket}
+        autofocus={bucket === (shortcut ?? 'today')}
         loading={tasks === undefined}
         retrying={stored.retrying}
         tasks={grouped[bucket]}

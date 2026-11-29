@@ -29,7 +29,7 @@ src/
     types.ts            data model
     db.ts               IndexedDB tables and versions
     config.ts           build settings
-    startup.ts          Android share target and persistent storage
+    startup.ts          Android share target, app shortcuts and persistent storage
     tasks/              task operations, undo, deadlines, icons and colours
     sync/               sync engine, merge, backends, backup file
     ui/                 drag and drop, install, theme, shared UI state
@@ -415,7 +415,7 @@ src/components/TaskRow.svelte   the task menu
 
 ```
 src/lib/ui/install.svelte.ts   install pill
-src/lib/startup.ts             Android share target
+src/lib/startup.ts             Android share target and app shortcuts
 ```
 
 ### Hosting
@@ -435,6 +435,10 @@ src/lib/startup.ts             Android share target
 | Others | Opens the app menu at the install steps |
 
 On Android the installed app is a share target for text from other apps.
+
+A long press on the app icon shows a shortcut for each list - "Add to Today" opens `/?add=today`,
+which opens that list with its add row in focus. A home screen widget needs a native app - the
+web app manifest has widgets only on Windows.
 
 ## Plans
 

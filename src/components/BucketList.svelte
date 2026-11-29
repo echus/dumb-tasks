@@ -12,13 +12,14 @@
   interface Props {
     bucket: Bucket;
     active: boolean; // the selected tab, when buckets are shown as tabs
+    autofocus: boolean; // its add row takes focus on open
     loading: boolean; // the tasks aren't read yet
     retrying: boolean; // and reading them failed once: it goes on, so say it's still at it
     tasks: Task[];
     done: Task[]; // done today, newest first
   }
 
-  let { bucket, active, loading, retrying, tasks, done }: Props = $props();
+  let { bucket, active, autofocus, loading, retrying, tasks, done }: Props = $props();
 
   // "Loading tasks" only once the wait is long enough to notice: read from this device, the
   // tasks are usually there at once, and the message would just flash up
@@ -46,7 +47,7 @@
     <!-- Scrolls on desktop, inside the list's edge (a border), so that stays put -->
     <div class="scroll">
       <!-- New tasks land at the top of a list, so the row to write one sits there -->
-      <AddTask {bucket} autofocus={bucket === 'today'} disabled={loading} />
+      <AddTask {bucket} {autofocus} disabled={loading} />
       <div class="rows">
         {#if loading && slow}
           <p class="loading"><span class="spinner" aria-hidden="true"></span>{retrying ? 'Trying again...' : 'Loading tasks...'}</p>

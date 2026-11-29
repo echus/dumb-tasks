@@ -5,10 +5,12 @@
 // - public/icon-maskable-512.png: Android, which crops to its own shape. Only the tick, in ink on
 //   whitesmoke to the edges, like the other home screen icons: the phone's crop stands in for
 //   the ring, and a ring inside it reads as a clock or a target
+// - public/shortcut-<bucket>.png: the app shortcuts (long-press the app icon), each list's
+//   icon from its tab, in ink on whitesmoke to the edges, since Android crops these too
 //
 // node scripts/make-icons.js
 
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const INK = '#1b1c1f';
@@ -59,6 +61,29 @@ const MASKABLE = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="51
   <path d="${tick(30, 256, 262)}" fill="none" stroke="${INK}" stroke-width="32"/>
 </svg>`;
 
+// Each list's icon, as on its tab (src/lib/ui/icons.ts)
+const PHOSPHOR = 'node_modules/@phosphor-icons/core/assets/bold';
+const BUCKET_ICONS = {
+  today: await readFile(`${PHOSPHOR}/arrow-down-bold.svg`, 'utf8'),
+  week: await readFile(`${PHOSPHOR}/arrow-right-bold.svg`, 'utf8'),
+  // Phosphor's arrow-right with the shaft stretched, as in icons.ts
+  month:
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 256" fill="currentColor"><path d="M352.49,136.49l-72,72a12,12,0,0,1-17-17L315,140H40a12,12,0,0,1,0-24H315L263.51,64.48a12,12,0,0,1,17-17l72,72A12,12,0,0,1,352.49,136.49Z"/></svg>',
+  icebox: await readFile(`${PHOSPHOR}/dots-three-bold.svg`, 'utf8'),
+};
+
+/** A shortcut's icon: the list's icon in the middle, inside the circle Android crops to. */
+function shortcut(svg) {
+  const [, x, y, w, h] = /viewBox="(\S+) (\S+) (\S+) (\S+)"/.exec(svg).map(Number);
+  const inner = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+  const height = 72;
+  const width = (height * w) / h;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <rect width="192" height="192" fill="${PAPER}"/>
+  <svg x="${96 - width / 2}" y="${96 - height / 2}" width="${width}" height="${height}" viewBox="${x} ${y} ${w} ${h}" fill="${INK}">${inner}</svg>
+</svg>`;
+}
+
 const browser = await chromium.launch();
 const page = await browser.newPage({ deviceScaleFactor: 1 });
 
@@ -101,5 +126,8 @@ for (const size of [192, 512]) {
   await writeFile(`public/icon-${size}.png`, await png(logo({ size, fill: 0.66, weight: 1.5, colour: INK, background: PAPER }), size));
 }
 await writeFile('public/icon-maskable-512.png', await png(MASKABLE, 512));
+for (const [bucket, svg] of Object.entries(BUCKET_ICONS)) {
+  await writeFile(`public/shortcut-${bucket}.png`, await png(shortcut(svg), 192));
+}
 
 await browser.close();
