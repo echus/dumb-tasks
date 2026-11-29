@@ -215,8 +215,9 @@ time and tasks do not move between accounts.
 
 - One IndexedDB database with its own tasks, sync connection, device id and colour version
 - A device with no account has one database that is not connected
-- The first account connects that database (`dumb-tasks`) and takes the tasks in it
-- An added account gets `dumb-tasks-<id>` and starts with no tasks
+- The first account connects that database and takes the tasks in it
+- A new device starts with the `dumb-tasks` database. An added account gets `dumb-tasks-<id>`
+  and starts with no tasks
 - "Add account" shows only when the open account is connected
 - An account cannot be on the device twice
 - The accounts with their labels and the account that was open last are in localStorage - the

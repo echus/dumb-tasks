@@ -273,7 +273,9 @@ export function disconnectAccount(lose = false): Promise<boolean> {
     } catch {
       // Storage blocked: nothing was kept there
     }
-    await Dexie.delete(name);
+    // Not for ever: a tab that never closes the database (a frozen one on Android) would
+    // hold up every later switch. The delete goes through once that tab lets go
+    await inTime(Dexie.delete(name)).catch(() => {});
     return true;
   });
 }
