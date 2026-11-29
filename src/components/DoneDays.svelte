@@ -35,12 +35,10 @@
   const month = $derived((target ?? today).slice(0, 7));
   const picked = $derived(target === null ? today : target.length === 10 ? target : null);
 
-  // The month's total, in the days' own greens with the steps spread over a month: one for
-  // each 20 done, so the strongest green comes at 81 - about four a day
+  // How many were done in the month shown, beside its name
   const monthTotal = $derived(
     [...byDay].filter(([day]) => day.startsWith(month)).reduce((sum, [, done]) => sum + done.length, 0),
   );
-  const monthLevel = $derived(Math.min(Math.ceil(monthTotal / 20), 5));
 
   const kept = (day: string) => day >= firstKept && day <= today;
   const count = (day: string) => byDay.get(day)?.length ?? 0;
@@ -113,24 +111,15 @@
         >
           <Icon svg={ui.caretLeft} size={16} />
         </button>
-        <!-- The month's name, and its total beside it, list every task done that month -->
-        <div class="month-head">
-          <button
-            class="month"
-            aria-pressed={picked === null}
-            aria-label="Show every task done in {monthLabel(month)}"
-            onclick={() => showDone(month)}>{monthLabel(month)}</button
-          >
-          <button
-            class="month-sum level-{monthLevel}"
-            class:picked={picked === null}
-            aria-label="{monthTotal} done in {monthLabel(month)}"
-            onclick={() => showDone(month)}
-          >
-            <span class="month-total">{monthTotal}</span>
-            {monthTotal === 1 ? 'task' : 'tasks'} completed
-          </button>
-        </div>
+        <!-- The month, with its total, lists every task done that month: raised like a switch's
+             chosen option while it's what shows -->
+        <button
+          class="month"
+          aria-pressed={picked === null}
+          aria-label="Show every task done in {monthLabel(month)}"
+          onclick={() => showDone(month)}
+          >{monthLabel(month)}<span class="month-sum">{monthTotal} done</span></button
+        >
         <button class="arrow" aria-label="Next month" disabled={month >= today.slice(0, 7)} onclick={() => showDone(addMonths(month, 1))}>
           <Icon svg={ui.caretRight} size={16} />
         </button>
@@ -293,58 +282,37 @@
     margin-bottom: 8px; /* clear of the day names */
   }
 
+  /* A pill, raised (as .action and the switch's chosen option, app.css) while the whole month
+     shows; flat once a day is picked */
   .month {
-    padding: 4px;
-    white-space: nowrap;
-    border: none;
-    background: none;
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  /* The name at the left, the month's total at the right */
-  .month-head {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-width: 0;
-  }
-
-  /* The month's total: a day's colours, from the level classes below */
-  .month-sum {
     display: flex;
     align-items: baseline;
-    gap: 5px;
-    padding: 5px 10px;
+    gap: 8px;
+    padding: 6px 14px;
     border: none;
-    border-radius: 3px;
-    background: var(--cal-0);
-    color: var(--cal-ink);
-    font-size: 0.8rem;
+    border-radius: 999px;
+    background: none;
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
   }
 
-  .month-total {
-    font-size: 13px;
-    font-weight: 700;
+  .month:hover {
+    background: var(--tint-focus);
   }
 
-  /* Unlike a day, the month's total is outlined on its own edge, with no gap - the one grey
-     reads on every green */
-  .month-sum.picked {
-    outline: 1px solid var(--cal-outline);
-    outline-offset: 0;
+  .month[aria-pressed='true'] {
+    background: var(--raised);
+    box-shadow:
+      0 0 0 1px var(--glow-ring),
+      0 1px 2px rgb(0 0 0 / 0.15);
   }
 
-  /* The name and the total do the same, so pointing at either lights up the total */
-  @media (hover: hover) {
-    .month-head:hover .month-sum {
-      outline: 1px solid var(--cal-outline);
-      outline-offset: 0;
-    }
+  .month-sum {
+    color: var(--muted);
+    font-size: 0.8rem;
   }
 
   .grid {
@@ -361,6 +329,7 @@
   }
 
   .day {
+    position: relative;
     aspect-ratio: 1;
     display: flex;
     flex-direction: column;
@@ -369,7 +338,7 @@
     gap: 2px;
     padding: 0;
     border: none;
-    border-radius: 3px;
+    border-radius: 6px;
     background: var(--cal-0);
     color: var(--cal-ink);
     font-size: 15px; /* the date, a step bigger than the count under it */
@@ -406,41 +375,28 @@
     line-height: 1;
   }
 
-  /* Today: bold, with a yellow ring just inside its edge, so the square keeps its size */
-  .today .date,
-  .today .count {
-    font-weight: 700;
-  }
-
-  .today {
-    box-shadow: inset 0 0 0 2px var(--cal-today);
-  }
-
-  /* The picked day, and a day pointed at, get a thin line just inside the square: dark on the
-     paler squares, light on the two strongest greens (the other way round in dark mode, where
-     those greens are the brightest). Hover only with a real mouse - phones keep the
-     last-tapped spot "hovered" */
+  /* The picked day gets a ring, and today a dot in its corner, both in the square's own ink:
+     dark on the paler greens, light on the strongest */
   .picked {
-    outline: 1px solid var(--cal-outline);
-    outline-offset: -3px;
+    box-shadow: inset 0 0 0 2px currentColor;
   }
 
+  .today::after {
+    content: '';
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* A day pointed at: a thinner ring. Only with a real mouse - phones keep the last-tapped
+     spot "hovered" */
   @media (hover: hover) {
-    .day:not(.blank):hover {
-      outline: 1px solid var(--cal-outline);
-      outline-offset: -3px;
-    }
-  }
-
-  .day.level-4.picked,
-  .day.level-5.picked {
-    outline-color: var(--cal-outline-deep);
-  }
-
-  @media (hover: hover) {
-    .day.level-4:hover,
-    .day.level-5:hover {
-      outline-color: var(--cal-outline-deep);
+    .day:not(.blank, .picked):hover {
+      box-shadow: inset 0 0 0 1px currentColor;
     }
   }
 
