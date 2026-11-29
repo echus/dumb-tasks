@@ -1,18 +1,19 @@
 <script lang="ts">
   import Status from './Status.svelte';
   import SyncNowButton from './SyncNowButton.svelte';
-  import { addWebDavList } from '$lib/lists.svelte';
-  import { connectWebDav, disconnect, reconnectWebDav, sync } from '$lib/sync/sync.svelte';
+  import { addWebDavAccount } from '$lib/accounts.svelte';
+  import { connectWebDav, reconnectWebDav, sync } from '$lib/sync/sync.svelte';
 
   // The WebDAV option of the sync section
 
   interface Props {
-    adding?: boolean; // the server is for a new list, not the open one
+    adding?: boolean; // the server is for a new account, not the open one
     showError: boolean; // sync's error is about WebDAV
     ontry: () => void; // a connect starts, whose error should show here
+    ondisconnect: () => void;
   }
 
-  let { adding = false, showError, ontry }: Props = $props();
+  let { adding = false, showError, ontry, ondisconnect }: Props = $props();
 
   const HELP = 'https://github.com/echus/dumb-tasks#set-up-webdav-sync';
 
@@ -25,7 +26,7 @@
     e.preventDefault();
     ontry();
     checking = true;
-    if (adding) await addWebDavList(fields.url, fields.username, fields.password);
+    if (adding) await addWebDavAccount(fields.url, fields.username, fields.password);
     else if (sync.service === 'webdav' && sync.needsSignIn) await reconnectWebDav(fields.password);
     else await connectWebDav(fields.url, fields.username, fields.password);
     checking = false;
@@ -54,13 +55,13 @@
       </label>
       <div class="actions">
         <button class="action" type="submit" disabled={checking}>Sign in again</button>
-        <button class="action quiet" type="button" onclick={disconnect}>Disconnect</button>
+        <button class="action quiet" type="button" onclick={() => ondisconnect()}>Disconnect</button>
       </div>
     </form>
   {:else}
     <div class="actions">
       <SyncNowButton />
-      <button class="action quiet" onclick={disconnect}>Disconnect</button>
+      <button class="action quiet" onclick={() => ondisconnect()}>Disconnect</button>
     </div>
   {/if}
 {:else if !adding && sync.service === 'drive'}

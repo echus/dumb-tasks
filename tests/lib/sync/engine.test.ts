@@ -238,20 +238,20 @@ describe('sync', () => {
       await db.tasks.clear(); // a new device, showing the demo
       state = { cursor: null, pushedKey: null };
       remote.files.delete('here');
-      await addDemoTasks(t0);
+      await addDemoTasks(db, t0);
       await first();
       expect(await activeTexts()).toEqual(['buy milk']);
     });
 
     it('pushes them to a new account', async () => {
-      await addDemoTasks(t0);
+      await addDemoTasks(db, t0);
       expect(await first()).toBe(true);
       expect(remote.data().tasks.filter(isDemoTask)).toHaveLength(4);
     });
 
     it('keeps tasks the user added or retyped', async () => {
       remote.write('phone', emptyFile()); // every task long deleted
-      await addDemoTasks(t0);
+      await addDemoTasks(db, t0);
       const [retyped] = await db.tasks.toArray();
       await editText(retyped.id, 'call mum', later(1));
       await addTask('pay rent', later(2));
@@ -261,7 +261,7 @@ describe('sync', () => {
     });
 
     it('keeps the ones the account has, with what was done to them here', async () => {
-      await addDemoTasks(t0);
+      await addDemoTasks(db, t0);
       await sync();
       remote.edit('phone', () => {});
       remote.files.delete('here');

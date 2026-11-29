@@ -371,7 +371,7 @@ describe('Google Drive', () => {
     const tab = await driveTab();
     const [connection] = google.sessions.keys();
     expect(connection).toMatch(/^[0-9a-z]{26}$/);
-    google.sessions.set(undefined, 'old@example.com'); // another list's, from before lists
+    google.sessions.set(undefined, 'old@example.com'); // another connection's, from before several accounts
 
     await tab.disconnect();
     expect([...google.sessions.keys()]).toEqual([undefined]);
@@ -380,7 +380,7 @@ describe('Google Drive', () => {
     expect(google.sessions.size).toBe(2);
   });
 
-  it('goes on with the one sign-in from before lists', async () => {
+  it('goes on with the one sign-in from before several accounts', async () => {
     vi.resetModules();
     const { db } = await import('$lib/db');
     const token = { value: 'gone', expiresAt: 0 };

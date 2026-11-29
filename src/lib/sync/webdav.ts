@@ -198,11 +198,6 @@ export class WebDavBackend implements SyncBackend {
     }
   }
 
-  /** Whether another device keeps a file here: tasks a first sync would merge in. */
-  async hasOtherFiles(): Promise<boolean> {
-    return (await this.list()).some((f) => f.name !== this.name);
-  }
-
   private async download(file: Entry): Promise<RemoteFile | null> {
     try {
       const res = await this.call(this.folder + file.name);

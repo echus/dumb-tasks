@@ -21,7 +21,8 @@ export interface DriveSettings extends Progress {
   email: string;
   token: AccessToken;
   fileId: string | null; // this device's file in Drive
-  // Names the Worker's cookie for this sign-in (see google-auth.ts). None: from before lists
+  // Names the Worker's cookie for this sign-in (see google-auth.ts). None: from before a
+  // device could hold several accounts
   connection?: string;
 }
 
@@ -59,26 +60,35 @@ export async function loadSettings(db: Database): Promise<Settings | null> {
 
 /**
  * Saves the settings in place of any other service's, or none for a disconnect. Only in this
- * device's turn to sync (see oneAtATime), as its open tabs share the settings.
+ * device's turn to sync (see oneAtATime), as its open tabs share the settings. `left`: the
+ * connection a disconnect ends.
  */
-export async function saveSettings(db: Database, settings: Settings | null) {
+export async function saveSettings(db: Database, settings: Settings | null, left?: Settings) {
   await db.transaction('rw', db.settings, async () => {
     await db.settings.bulkDelete(['drive', 'webdav']);
-    if (settings) {
-      await db.settings.put({ key: settings.service, value: JSON.stringify(settings) });
-      await db.settings.put({ key: DESTINATION, value: identity(settings) });
+    if (settings) await db.settings.put({ key: settings.service, value: JSON.stringify(settings) });
+    const last = settings ?? left;
+    if (last) {
+      const value: LastAccount = { identity: identity(last), account: accountOf(last) };
+      await db.settings.put({ key: LAST_ACCOUNT, value: JSON.stringify(value) });
     }
   });
 }
 
-const DESTINATION = 'destination';
+const LAST_ACCOUNT = 'last-account';
+
+export interface LastAccount {
+  identity: string;
+  account: string; // for people to read (see accountOf)
+}
 
 /**
- * Where these tasks last synced, kept through a disconnect: this device's file is still
- * there, so connecting to it again brings nothing the tasks don't have.
+ * The account these tasks synced with last, kept through a disconnect: connecting to another
+ * one would put its tasks there.
  */
-export async function lastDestination(db: Database): Promise<string | null> {
-  return (await db.settings.get(DESTINATION))?.value ?? null;
+export async function lastAccount(db: Database): Promise<LastAccount | null> {
+  const saved = await db.settings.get(LAST_ACCOUNT);
+  return saved ? JSON.parse(saved.value) : null;
 }
 
 /** This install's id, made the first time it's needed. */

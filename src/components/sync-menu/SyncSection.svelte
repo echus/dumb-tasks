@@ -1,17 +1,17 @@
 <script lang="ts">
   import Icon from '../Icon.svelte';
+  import AccountSwitcher from './AccountSwitcher.svelte';
   import DriveTab from './DriveTab.svelte';
-  import ListSwitcher from './ListSwitcher.svelte';
   import ManualTab from './ManualTab.svelte';
   import WebDavTab from './WebDavTab.svelte';
-  import { keepSeparate, lists } from '$lib/lists.svelte';
+  import { accounts, disconnectAccount, discardTasks } from '$lib/accounts.svelte';
   import { cancel, merge, sync } from '$lib/sync/sync.svelte';
   import * as ui from '$lib/ui/icons';
 
   // One section for the ways to keep tasks safe: a pill for each, as only one sync service
   // can be on at a time. It opens on the connected service, else on Drive where there is
-  // Drive (most people will want it). Above them the lists, once there are several, and
-  // below a way to add one: the same pills then connect the new list's account.
+  // Drive (most people will want it). Above them the accounts, once there are several, and
+  // below a way to add one: the same pills then connect the new account.
 
   type Option = 'drive' | 'webdav' | 'manual';
 
@@ -25,7 +25,7 @@
   ];
 
   let picked = $state<Option | null>(null);
-  // A new list is being added: the options connect its account, not the open list's
+  // An account is being added: the options connect it, not the open account
   let adding = $state(false);
   const options = $derived(adding ? OPTIONS.filter((o) => o.id !== 'manual') : OPTIONS);
   const shown = $derived<Option>(
@@ -36,20 +36,18 @@
   let tried = $state<'drive' | 'webdav' | null>(null);
   const errorIn = $derived(!sync.error ? null : adding ? tried : (sync.service ?? tried));
 
-  // A list can be added from one that syncs, or has: before that, connecting is the next step
-  const open = $derived(lists.all.find((l) => l.id === lists.open));
-  const canAdd = $derived(lists.all.length > 1 || Boolean(open?.label));
-
-  // Another list opened, the new one included: back to its own options
+  // Another account opened, the new one included: back to its own options
   $effect(() => {
-    void lists.open;
+    void accounts.open;
     adding = false;
     picked = null;
+    unsynced = false;
   });
 
-  let answering = $state(false); // an answer to the question is being carried out
+  let answering = $state(false); // an answer to a question is being carried out
 
   async function answer(act: () => unknown) {
+    if (answering) return;
     answering = true;
     try {
       await act();
@@ -57,6 +55,12 @@
       answering = false;
     }
   }
+
+  // A disconnect that removes the account waits for an answer: the account does not have
+  // every change made here
+  let unsynced = $state(false);
+
+  const leave = (lose = false) => answer(async () => (unsynced = !(await disconnectAccount(lose))));
 
   function stopAdding() {
     adding = false;
@@ -66,20 +70,28 @@
 </script>
 
 <section>
-  <ListSwitcher />
+  <AccountSwitcher />
   {#if sync.question}
     <p>
-      <span class="account">{sync.question.account}</span> already has tasks. Merge them with the tasks in this list
-      or keep them in a separate list.
+      The tasks on this device are from <span class="account">{sync.question.from}</span>. Merge them into
+      <span class="account">{sync.question.account}</span> or discard them from this device.
     </p>
     <div class="actions">
       <button class="action" disabled={answering} onclick={() => answer(merge)}>Merge</button>
-      <button class="action" disabled={answering} onclick={() => answer(keepSeparate)}>Keep separate</button>
+      <button class="action" disabled={answering} onclick={() => answer(discardTasks)}>Discard</button>
       <button class="action quiet" disabled={answering} onclick={cancel}>Cancel</button>
+    </div>
+  {:else if unsynced}
+    <p>
+      Some changes did not sync with <span class="account">{sync.account}</span>. Disconnect deletes those changes.
+    </p>
+    <div class="actions">
+      <button class="action" disabled={answering} onclick={() => leave(true)}>Disconnect</button>
+      <button class="action quiet" disabled={answering} onclick={() => (unsynced = false)}>Cancel</button>
     </div>
   {:else if sync.ready}
     {#if adding}
-      <p class="adding">New list</p>
+      <p class="adding">New account</p>
     {/if}
     <div class="switch services" role="tablist" aria-label="Sync with">
       {#each options as option (option.id)}
@@ -94,9 +106,9 @@
     </div>
     <div id="sync-option" role="tabpanel">
       {#if shown === 'drive'}
-        <DriveTab {adding} showError={errorIn === 'drive'} ontry={() => (tried = 'drive')} />
+        <DriveTab {adding} showError={errorIn === 'drive'} ontry={() => (tried = 'drive')} ondisconnect={leave} />
       {:else if shown === 'webdav'}
-        <WebDavTab {adding} showError={errorIn === 'webdav'} ontry={() => (tried = 'webdav')} />
+        <WebDavTab {adding} showError={errorIn === 'webdav'} ontry={() => (tried = 'webdav')} ondisconnect={leave} />
       {:else}
         <ManualTab />
       {/if}
@@ -105,9 +117,9 @@
       <div class="actions more">
         <button class="action quiet" onclick={stopAdding}>Cancel</button>
       </div>
-    {:else if canAdd}
+    {:else if sync.service}
       <div class="actions more">
-        <button class="action quiet add" onclick={() => (adding = true)}><Icon svg={ui.plus} size={12} />Add list</button>
+        <button class="action quiet add" onclick={() => (adding = true)}><Icon svg={ui.plus} size={12} />Add account</button>
       </div>
     {/if}
   {/if}
@@ -119,7 +131,7 @@
     margin-bottom: 12px;
   }
 
-  /* The account in the question, and the words over a new list's options: plain text, not grey */
+  /* The accounts in a question, and the words over a new account's options: plain text, not grey */
   .account,
   .adding {
     color: var(--text);
@@ -130,7 +142,7 @@
     overflow-wrap: anywhere;
   }
 
-  /* Add list, or the way out of adding one: under the option */
+  /* Add account, or the way out of adding one: under the option */
   .more {
     margin-top: 10px;
   }

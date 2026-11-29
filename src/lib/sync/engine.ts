@@ -53,7 +53,7 @@ function stableStringify(value: unknown): string {
 }
 
 /** A short hash of what a data file holds, ignoring when it was written and task order. */
-async function contentKey(data: DataFile): Promise<string> {
+export async function contentKey(data: DataFile): Promise<string> {
   const tasks = [...data.tasks].sort((a, b) => a.id.localeCompare(b.id));
   const text = stableStringify({ tasks, memory: data.memory, memoryUpdatedAt: data.memoryUpdatedAt });
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));

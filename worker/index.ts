@@ -3,8 +3,8 @@
 // secret, which can't live in the page. So the page sends the one-time code from Google's
 // sign-in popup here, the refresh token goes into a cookie the page can't read, and the page
 // asks here for a new access token whenever its last one runs out. No tasks pass through.
-// Each Drive connection has a cookie of its own, so a browser can stay signed in to one
-// account for each list.
+// Each Drive connection has a cookie of its own, so a browser can stay signed in to several
+// accounts.
 // Everything outside /auth/ is the static app, served straight from the assets.
 
 interface Env {
@@ -32,7 +32,7 @@ const CONNECTION = /^[0-9a-z]{26}$/;
 
 interface Call {
   code?: string;
-  connection?: string; // none: a connection from before lists, whose cookie has the bare name
+  connection?: string; // none: a connection from before several accounts, whose cookie has the bare name
 }
 
 export default {
@@ -55,7 +55,7 @@ export default {
 
 async function auth(request: Request, env: Env, url: URL): Promise<Response> {
   if (!CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return new Response('Sync is not set up', { status: 501 });
-  // No body at all from a page still on a version from before lists
+  // No body at all from a page still on a version from before several accounts
   const { code, connection }: Call = (await request.json<Call | null>().catch(() => null)) ?? {};
   if (connection !== undefined && !(typeof connection === 'string' && CONNECTION.test(connection))) {
     return new Response('Bad connection', { status: 400 });

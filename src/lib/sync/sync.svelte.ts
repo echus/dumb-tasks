@@ -1,16 +1,18 @@
+import Dexie from 'dexie';
 import { untrack } from 'svelte';
 import { ulid } from 'ulid';
 import { DRIVE_AVAILABLE } from '../config';
 import { db as shown, FIRST_DATABASE, type Database } from '../db';
 import { DriveAuthError, DriveBackend, fetchEmail, ORIGIN as DRIVE_ORIGIN } from './drive';
-import { SignedOutError, startFrom, syncWith } from './engine';
+import { exportData } from './data-file';
+import { contentKey, SignedOutError, startFrom, syncWith } from './engine';
 import { loadGoogle, refreshToken, signIn, signOut } from './google-auth';
 import { onLocalChange } from './local-changes';
 import {
   accountOf,
   deviceId,
   identity,
-  lastDestination,
+  lastAccount,
   loadSettings,
   NOT_SYNCED,
   saveSettings,
@@ -20,7 +22,7 @@ import {
 import { isUneditedDemo } from '../tasks/demo-tasks';
 import { serverUrl, WebDavBackend } from './webdav';
 
-// When and how a list syncs, with Google Drive or a WebDAV server, and the state the sync
+// When and how an account syncs, with Google Drive or a WebDAV server, and the state the sync
 // menu shows. Syncs on open, when the app comes back into view or its window gets focus, as
 // soon as a task is added, a few seconds after other edits, and every minute. Never blocks
 // the app: everything is saved locally first. A sync with nothing to do is a single small
@@ -31,34 +33,34 @@ const INTERVAL = 60_000;
 const FOCUS_GAP = 5_000; // focus often comes with coming into view, which already synced
 const EXPIRY_MARGIN = 60_000; // don't start a sync with a token about to run out
 
-/**
- * The sync of one database. Everything it reads and writes goes to `db`, so a sync that is
- * still running once the app shows other tasks can't write into them.
- */
-/** A list on this device already syncs with this destination. */
+/** This device already has this account. */
 export class TakenError extends Error {
   constructor(connection: Settings) {
-    super(`${accountOf(connection)} already has a list on this device. Open that list to see its tasks.`);
+    super(`${accountOf(connection)} is already on this device.`);
   }
 }
 
 export interface SyncOptions {
-  /** Whether another list on this device syncs with this destination (see identity). */
-  taken?: (destination: string) => boolean;
+  /** Whether this device already has this account, with tasks of its own (see identity). */
+  taken?: (account: string) => boolean;
 }
 
 /** What a connect does with a sign-in that worked. */
 type Use = (next: Settings) => Promise<void>;
 
+/**
+ * The sync of one database. Everything it reads and writes goes to `db`, so a sync that is
+ * still running once the app shows other tasks can't write into them.
+ */
 export function createSync(db: Database, { taken }: SyncOptions = {}) {
   const state = $state({
     driveAvailable: DRIVE_AVAILABLE,
     ready: false, // the connection this device saved has been read
     service: null as Settings['service'] | null, // null: not syncing
     account: '', // the Google email, or the WebDAV user and server
-    destination: null as string | null, // see identity
-    // A connect waits for an answer: this account already has tasks, and so has this list
-    question: null as { account: string } | null,
+    identity: null as string | null, // see identity in settings.ts
+    // A connect waits for an answer: the tasks here are from another account (`from`)
+    question: null as { from: string; account: string } | null,
     syncing: false,
     changesWaiting: false, // an edit waits for the next sync to start
     needsSignIn: false, // the service signed this device out: signing in again fixes it
@@ -104,13 +106,15 @@ export function createSync(db: Database, { taken }: SyncOptions = {}) {
     }
   }
 
-  // The first list's is named from before WebDAV and lists; kept so tabs still on an older
-  // version take turns with this one
+  // The first database's is named from before WebDAV and several accounts; kept so tabs still
+  // on an older version take turns with this one
   const lock = db.name === FIRST_DATABASE ? 'drive-sync' : `sync ${db.name}`;
 
-  /** One sync of a list at a time across this device's open tabs, as they share its file and settings. */
+  /** One sync of a database at a time across this device's open tabs, as they share its file and settings. */
   function oneAtATime(fn: () => Promise<void>): Promise<void> {
-    return navigator.locks ? navigator.locks.request(lock, fn) : fn();
+    // Not in the transaction of the edit that started the sync: it covers the tasks alone
+    const turn = () => Dexie.ignoreTransaction(fn);
+    return navigator.locks ? navigator.locks.request(lock, turn) : turn();
   }
 
   /**
@@ -118,19 +122,24 @@ export function createSync(db: Database, { taken }: SyncOptions = {}) {
    * finishing late, could put back the connection this click replaced. Not around syncNow,
    * which takes its own turn (locks don't nest). `next`: what the click chose, put in place
    * again in its turn: a sync of this tab that waited for its own turn first takes in the
-   * settings as saved (see catchUp), which are the ones from before the click.
+   * settings as saved (see catchUp), which are the ones from before the click. `left`: the
+   * connection a disconnect ends. `discard`: the tasks here go first, for good and not as
+   * deleted tasks, which a sync would take to the account.
    */
-  function saveInTurn(next = settings): Promise<void> {
+  function saveInTurn(next = settings, { left, discard = false }: { left?: Settings; discard?: boolean } = {}) {
     return oneAtATime(async () => {
       settings = next;
-      await saveSettings(db, next);
+      await db.transaction('rw', db.tasks, db.meta, db.settings, async () => {
+        if (discard) await Promise.all([db.tasks.clear(), db.meta.clear()]);
+        await saveSettings(db, next, left);
+      });
     });
   }
 
   function show() {
     state.service = settings?.service ?? null;
     state.account = settings ? accountOf(settings) : '';
-    state.destination = settings ? identity(settings) : null;
+    state.identity = settings ? identity(settings) : null;
     state.lastSyncedAt = settings?.lastSyncedAt ?? null;
   }
 
@@ -258,42 +267,40 @@ export function createSync(db: Database, { taken }: SyncOptions = {}) {
     return running;
   }
 
-  /** Starts syncing with these settings, from scratch. */
-  async function connect(next: Settings) {
+  /** Starts syncing with these settings, from scratch. `discard`: without the tasks here. */
+  async function connect(next: Settings, discard = false) {
     settings = next;
     tidied = false;
     rejectedPassword = null;
     state.needsSignIn = false;
-    await saveInTurn(next);
+    await saveInTurn(next, { discard });
     show();
     await syncNow();
   }
 
-  /** Turns down a destination another list on this device syncs with: the two would merge. */
+  /** Turns down an account this device already has: its tasks would be here twice. */
   function free(next: Settings): Settings {
     if (taken?.(identity(next))) throw new TakenError(next);
     return next;
   }
 
   /**
-   * Whether a first sync with `next` would merge two sets of tasks: this list has some, and
-   * so have other devices there. Not where the list synced last, which has them already.
+   * The account the tasks here synced with last, when a sync with `next` would take them to
+   * another one. Untouched demo tasks and deleted tasks don't count as tasks.
    */
-  async function wouldMerge(next: Settings): Promise<boolean> {
-    if (identity(next) === (await lastDestination(db))) return false;
-    if (!(await db.tasks.filter((t) => !t.deletedAt && !isUneditedDemo(t)).count())) return false;
-    const backend =
-      next.service === 'drive'
-        ? new DriveBackend(next.token.value, device, null)
-        : new WebDavBackend(next, device);
-    return backend.hasOtherFiles();
+  async function tasksFrom(next: Settings): Promise<string | null> {
+    const last = await lastAccount(db);
+    if (!last || last.identity === identity(next)) return null;
+    const tasks = await db.tasks.filter((t) => !t.deletedAt && !isUneditedDemo(t)).count();
+    return tasks ? last.account : null;
   }
 
-  /** Syncs this list with `next`, after a question when that merges two sets of tasks. */
+  /** Syncs with `next`, after a question when that takes one account's tasks to another. */
   async function offer(next: Settings) {
-    if (!(await wouldMerge(next))) return connect(next);
+    const from = await tasksFrom(next);
+    if (!from) return connect(next);
     asked = next;
-    state.question = { account: accountOf(next) };
+    state.question = { from, account: accountOf(next) };
   }
 
   /** Ends the question, and gives the connection it was about. */
@@ -304,10 +311,16 @@ export function createSync(db: Database, { taken }: SyncOptions = {}) {
     return next;
   }
 
-  /** The answer to the question: sync this list with the account, tasks merged. */
+  /** An answer to the question: sync with the account, the tasks here added to its own. */
   async function merge() {
     const next = takeAsked();
     if (next) await connect(next);
+  }
+
+  /** An answer to the question: sync with the account, the tasks here deleted first. */
+  async function discard() {
+    const next = takeAsked();
+    if (next) await connect(next, true);
   }
 
   /** The answer to the question, or to none: leave it. A Drive sign-in is forgotten again. */
@@ -318,7 +331,7 @@ export function createSync(db: Database, { taken }: SyncOptions = {}) {
 
   /**
    * Turns Drive sync on from a click: opens Google's sign-in popup. `use`: what to do with the
-   * sign-in, in place of syncing this list with it.
+   * sign-in, in place of syncing this database with it.
    */
   async function connectDrive(use: Use = offer) {
     cancel();
@@ -404,9 +417,15 @@ export function createSync(db: Database, { taken }: SyncOptions = {}) {
     state.needsUpdate = false;
     state.error = '';
     show();
-    await saveInTurn(null);
+    await saveInTurn(null, { left: was ?? undefined });
     show();
     if (was?.service === 'drive') signOut(was.connection).catch(() => {});
+  }
+
+  /** Syncs, and says whether the account then has every change made here. */
+  async function flush(): Promise<boolean> {
+    await syncNow();
+    return !settings || settings.pushedKey === (await contentKey(await exportData(db)));
   }
 
   /** Loads this device's connection and syncs from then on, until `stop`. */
@@ -478,18 +497,19 @@ export function createSync(db: Database, { taken }: SyncOptions = {}) {
     connectWebDav,
     reconnectWebDav,
     disconnect,
+    flush,
     merge,
+    discard,
     cancel,
-    takeAsked,
   };
 }
 
 export type Sync = ReturnType<typeof createSync>;
 
-// The sync of the open list: what the sync menu reads and what its buttons call
+// The sync of the database the app shows: what the sync menu reads and what its buttons call
 let open = $state.raw(createSync(shown));
 
-/** The open list's sync state. */
+/** The sync state of the database the app shows. */
 export const sync = {} as Sync['state'];
 for (const key of Object.keys(untrack(() => open.state)) as (keyof Sync['state'])[]) {
   Object.defineProperty(sync, key, {
@@ -505,9 +525,10 @@ export const reconnectDrive = () => open.reconnectDrive();
 export const connectWebDav = (...account: Parameters<Sync['connectWebDav']>) => open.connectWebDav(...account);
 export const reconnectWebDav = (password: string) => open.reconnectWebDav(password);
 export const disconnect = () => open.disconnect();
+export const flush = () => open.flush();
 export const merge = () => open.merge();
+export const discard = () => open.discard();
 export const cancel = () => open.cancel();
-export const takeAsked = () => open.takeAsked();
 
 /**
  * Syncs the database the app shows now. Called at startup, and after a switch and stopSync.
@@ -519,8 +540,8 @@ export function startSync(options?: SyncOptions): Promise<void> & { ready: Promi
 }
 
 /**
- * Ends the sync of the list that was open (see `stop`), and shows no sync until startSync:
- * what it showed was about that list. Until then `sync.ready` is false, and the sync menu
+ * Ends the sync of the account that was open (see `stop`), and shows no sync until startSync:
+ * what it showed was about that account. Until then `sync.ready` is false, and the sync menu
  * offers nothing to act on. Settles once that sync is over.
  */
 export function stopSync(): Promise<void> {

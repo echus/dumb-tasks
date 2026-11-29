@@ -45,7 +45,7 @@ const COLOURS_VERSION = '4'; // icons guessed by strong and weak words
 /**
  * After the first sync, once per bump of COLOURS_VERSION: brings older tasks up to the
  * current colour rules. A new device just notes the version: its tasks are new, or came
- * from a device that already ran it. `key`: where the open list keeps the version it has seen.
+ * from a device that already ran it. `key`: where the open account keeps the version it has seen.
  */
 export async function refreshColoursOnce(key = 'colours'): Promise<void> {
   try {

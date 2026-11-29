@@ -16,7 +16,7 @@ export function fakeGoogle() {
     quietSignIn: true, // a sign-in with the account named closes on its own
     workerSignedIn: false, // false: the Worker has lost every sign-in
     // The connections the Worker holds a sign-in for, and the account of each. The connection
-    // from before lists has no id
+    // from before several accounts has no id
     sessions: new Map<string | undefined, string>(),
     tokens: new Map<string, { email: string; expiresAt: number }>(), // the ones Drive takes
     issued: 0,

@@ -32,7 +32,7 @@ function refresh() {
   history.canRedo = redoStack.length > 0;
 }
 
-/** Forgets every step, as they belong to the list that was open. */
+/** Forgets every step, as they belong to tasks the app no longer shows. */
 export function clearHistory() {
   undoStack.length = 0;
   redoStack.length = 0;

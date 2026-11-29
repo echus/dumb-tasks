@@ -4,8 +4,9 @@ import { GOOGLE_CLIENT_ID } from '../config';
 // code; the Worker (worker/index.ts) swaps it for a refresh token, kept in a cookie this page
 // can't read. From then on the Worker hands out fresh hour-long access tokens on request, with
 // no popup, until the user disconnects or removes the app's access in their Google account.
-// `connection` names the cookie: each Drive connection has one, so every list can stay signed
-// in to its own account. A connection from before lists has none, and the cookie's old name.
+// `connection` names the cookie: each Drive connection has one, so every account on the device
+// can stay signed in. A connection from before several accounts has none, and the cookie's old
+// name.
 
 // Only the app's own hidden folder in Drive, never the rest of the user's files.
 const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';

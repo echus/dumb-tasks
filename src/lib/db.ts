@@ -24,10 +24,10 @@ export function createDatabase(name: string): Database {
   return db;
 }
 
-/** The first list's database: the only one before lists, which installed apps have. */
+/** The database a device starts with: the only one before several accounts, which installed apps have. */
 export const FIRST_DATABASE = 'dumb-tasks';
 
-// The database of the open list (see lists.svelte.ts): what the app shows and edits. Sync is
+// The database of the open account (see accounts.svelte.ts): what the app shows and edits. Sync is
 // handed its database (see createSync) and doesn't read this one, as it can outlast a switch.
 export let db = createDatabase(FIRST_DATABASE);
 
