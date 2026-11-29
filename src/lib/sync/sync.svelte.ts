@@ -6,14 +6,17 @@ import { SignedOutError, startFrom, syncWith } from './engine';
 import { loadGoogle, refreshToken, signIn, signOut } from './google-auth';
 import { onLocalChange } from './local-changes';
 import {
+  accountOf,
   deviceId,
   identity,
+  lastDestination,
   loadSettings,
   NOT_SYNCED,
   saveSettings,
   type DriveSettings,
   type Settings,
 } from './settings';
+import { isUneditedDemo } from '../tasks/demo-tasks';
 import { serverUrl, WebDavBackend } from './webdav';
 
 // When and how a list syncs, with Google Drive or a WebDAV server, and the state the sync
@@ -31,11 +34,30 @@ const EXPIRY_MARGIN = 60_000; // don't start a sync with a token about to run ou
  * The sync of one database. Everything it reads and writes goes to `db`, so a sync that is
  * still running once the app shows other tasks can't write into them.
  */
-export function createSync(db: Database) {
+/** A list on this device already syncs with this destination. */
+export class TakenError extends Error {
+  constructor(connection: Settings) {
+    super(`${accountOf(connection)} already has a list on this device. Open that list to see its tasks.`);
+  }
+}
+
+export interface SyncOptions {
+  /** Whether another list on this device syncs with this destination (see identity). */
+  taken?: (destination: string) => boolean;
+}
+
+/** What a connect does with a sign-in that worked. */
+type Use = (next: Settings) => Promise<void>;
+
+export function createSync(db: Database, { taken }: SyncOptions = {}) {
   const state = $state({
     driveAvailable: DRIVE_AVAILABLE,
+    ready: false, // the connection this device saved has been read
     service: null as Settings['service'] | null, // null: not syncing
     account: '', // the Google email, or the WebDAV user and server
+    destination: null as string | null, // see identity
+    // A connect waits for an answer: this account already has tasks, and so has this list
+    question: null as { account: string } | null,
     syncing: false,
     changesWaiting: false, // an edit waits for the next sync to start
     needsSignIn: false, // the service signed this device out: signing in again fixes it
@@ -57,6 +79,7 @@ export function createSync(db: Database) {
   // A quiet sign-in failed (e.g. signed out of Google in this browser): the next try shows
   // Google's full sign-in. It can't follow straight on, as the popup needs a fresh click.
   let fullSignIn = false;
+  let asked: Settings | null = null; // the connection the question is about
   let stopped = false;
   const listening = new AbortController(); // ends the listeners that start syncs
   let interval: ReturnType<typeof setInterval> | undefined;
@@ -97,11 +120,8 @@ export function createSync(db: Database) {
 
   function show() {
     state.service = settings?.service ?? null;
-    state.account = !settings
-      ? ''
-      : settings.service === 'drive'
-        ? settings.email
-        : `${settings.username} on ${new URL(settings.url).host}`;
+    state.account = settings ? accountOf(settings) : '';
+    state.destination = settings ? identity(settings) : null;
     state.lastSyncedAt = settings?.lastSyncedAt ?? null;
   }
 
@@ -240,8 +260,59 @@ export function createSync(db: Database) {
     await syncNow();
   }
 
-  /** Turns Drive sync on from a click: opens Google's sign-in popup. */
-  async function connectDrive() {
+  /** Turns down a destination another list on this device syncs with: the two would merge. */
+  function free(next: Settings): Settings {
+    if (taken?.(identity(next))) throw new TakenError(next);
+    return next;
+  }
+
+  /**
+   * Whether a first sync with `next` would merge two sets of tasks: this list has some, and
+   * so have other devices there. Not where the list synced last, which has them already.
+   */
+  async function wouldMerge(next: Settings): Promise<boolean> {
+    if (identity(next) === (await lastDestination(db))) return false;
+    if (!(await db.tasks.filter((t) => !t.deletedAt && !isUneditedDemo(t)).count())) return false;
+    const backend =
+      next.service === 'drive'
+        ? new DriveBackend(next.token.value, device, null)
+        : new WebDavBackend(next, device);
+    return backend.hasOtherFiles();
+  }
+
+  /** Syncs this list with `next`, after a question when that merges two sets of tasks. */
+  async function offer(next: Settings) {
+    if (!(await wouldMerge(next))) return connect(next);
+    asked = next;
+    state.question = { account: accountOf(next) };
+  }
+
+  /** Ends the question, and gives the connection it was about. */
+  function takeAsked(): Settings | null {
+    const next = asked;
+    asked = null;
+    state.question = null;
+    return next;
+  }
+
+  /** The answer to the question: sync this list with the account, tasks merged. */
+  async function merge() {
+    const next = takeAsked();
+    if (next) await connect(next);
+  }
+
+  /** The answer to the question, or to none: leave it. A Drive sign-in is forgotten again. */
+  function cancel() {
+    const next = takeAsked();
+    if (next?.service === 'drive') signOut(next.connection).catch(() => {});
+  }
+
+  /**
+   * Turns Drive sync on from a click: opens Google's sign-in popup. `use`: what to do with the
+   * sign-in, in place of syncing this list with it.
+   */
+  async function connectDrive(use: Use = offer) {
+    cancel();
     state.error = '';
     const connection = ulid().toLowerCase();
     let signedIn = false;
@@ -249,10 +320,10 @@ export function createSync(db: Database) {
       const token = await signIn(connection);
       signedIn = true;
       const email = await fetchEmail(token.value);
-      await connect({ service: 'drive', email, token, fileId: null, connection, ...NOT_SYNCED });
+      await use(free({ service: 'drive', email, token, fileId: null, connection, ...NOT_SYNCED }));
     } catch (e) {
       // Nothing was saved that could use the sign-in, so its cookie goes too
-      if (signedIn && settings?.service !== 'drive') signOut(connection).catch(() => {});
+      if (signedIn) signOut(connection).catch(() => {});
       state.error = (e as Error).message;
     }
   }
@@ -283,13 +354,14 @@ export function createSync(db: Database) {
     }
   }
 
-  /** Turns WebDAV sync on, once a check finds the address and sign-in work. */
-  async function connectWebDav(url: string, username: string, password: string) {
+  /** Turns WebDAV sync on, once a check finds the address and sign-in work. `use`: as for Drive. */
+  async function connectWebDav(url: string, username: string, password: string, use: Use = offer) {
+    cancel();
     state.error = '';
     try {
       const account = { url: serverUrl(url), username: username.trim(), password };
       await new WebDavBackend(account, device).check();
-      await connect({ service: 'webdav', ...account, ...NOT_SYNCED });
+      await use(free({ service: 'webdav', ...account, ...NOT_SYNCED }));
     } catch (e) {
       state.error = (e as Error).message;
     }
@@ -333,6 +405,7 @@ export function createSync(db: Database) {
     settings = await loadSettings(db);
     if (stopped) return; // while it loaded
     show();
+    state.ready = true;
 
     onLocalChange((now) => {
       if (!settings) return;
@@ -372,6 +445,7 @@ export function createSync(db: Database) {
    */
   async function stop() {
     stopped = true;
+    cancel();
     listening.abort();
     clearInterval(interval);
     onLocalChange(() => {});
@@ -389,6 +463,9 @@ export function createSync(db: Database) {
     connectWebDav,
     reconnectWebDav,
     disconnect,
+    merge,
+    cancel,
+    takeAsked,
   };
 }
 
@@ -408,15 +485,18 @@ for (const key of Object.keys(open.state) as (keyof Sync['state'])[]) {
 }
 
 export const syncNow = () => open.syncNow();
-export const connectDrive = () => open.connectDrive();
+export const connectDrive = (use?: Use) => open.connectDrive(use);
 export const reconnectDrive = () => open.reconnectDrive();
 export const connectWebDav = (...account: Parameters<Sync['connectWebDav']>) => open.connectWebDav(...account);
 export const reconnectWebDav = (password: string) => open.reconnectWebDav(password);
 export const disconnect = () => open.disconnect();
+export const merge = () => open.merge();
+export const cancel = () => open.cancel();
+export const takeAsked = () => open.takeAsked();
 
 /** Syncs the database the app shows now. Called at startup, and after a switch and stopSync. */
-export function startSync(): Promise<void> {
-  open = createSync(shown);
+export function startSync(options?: SyncOptions): Promise<void> {
+  open = createSync(shown, options);
   return open.start();
 }
 

@@ -41,6 +41,11 @@ export function identity(s: Settings): string {
   return s.service === 'drive' ? `drive ${s.email}` : `webdav ${s.username} ${s.url}`;
 }
 
+/** The same, for people to read: the Google email, or the WebDAV user and server. */
+export function accountOf(s: Settings): string {
+  return s.service === 'drive' ? s.email : `${s.username} on ${new URL(s.url).host}`;
+}
+
 export async function loadSettings(db: Database): Promise<Settings | null> {
   const [drive, webdav] = await db.settings.bulkGet(['drive', 'webdav']);
   if (webdav) return { service: 'webdav', ...JSON.parse(webdav.value) };
@@ -59,8 +64,21 @@ export async function loadSettings(db: Database): Promise<Settings | null> {
 export async function saveSettings(db: Database, settings: Settings | null) {
   await db.transaction('rw', db.settings, async () => {
     await db.settings.bulkDelete(['drive', 'webdav']);
-    if (settings) await db.settings.put({ key: settings.service, value: JSON.stringify(settings) });
+    if (settings) {
+      await db.settings.put({ key: settings.service, value: JSON.stringify(settings) });
+      await db.settings.put({ key: DESTINATION, value: identity(settings) });
+    }
   });
+}
+
+const DESTINATION = 'destination';
+
+/**
+ * Where these tasks last synced, kept through a disconnect: this device's file is still
+ * there, so connecting to it again brings nothing the tasks don't have.
+ */
+export async function lastDestination(db: Database): Promise<string | null> {
+  return (await db.settings.get(DESTINATION))?.value ?? null;
 }
 
 /** This install's id, made the first time it's needed. */

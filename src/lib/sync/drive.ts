@@ -140,6 +140,11 @@ export class DriveBackend implements SyncBackend {
     return texts.filter((t) => t !== null);
   }
 
+  /** Whether another device keeps a file here: tasks a first sync would merge in. */
+  async hasOtherFiles(): Promise<boolean> {
+    return (await this.listData()).some((f) => f.name !== this.name);
+  }
+
   async pull(cursor: string | null) {
     // Another account's token may fail to read too: say it's the wrong account first
     const pulled = await this.read(cursor).catch(async (e) => {

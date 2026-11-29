@@ -532,8 +532,8 @@ last does not count - the file of this device is still there.
 | Keep separate | The destination opens as a new list and this list stays not syncing |
 | Cancel | Nothing changes. A Drive sign-in is forgotten again |
 
-A destination that another list on this device uses is refused with an offer to switch to
-that list.
+A destination that another list on this device uses is refused with a message to open that
+list.
 
 ### Non-goals
 
