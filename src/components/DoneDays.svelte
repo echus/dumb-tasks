@@ -275,7 +275,11 @@
     padding: 20px 12px 12px;
   }
 
+  /* As wide as the grid below at most, so the arrows line up with its outer columns: seven
+     48px squares and six 5px gaps */
   .nav {
+    max-width: calc(7 * 48px + 6 * 5px);
+    margin-inline: auto;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -287,7 +291,7 @@
   .month {
     display: flex;
     align-items: baseline;
-    gap: 8px;
+    gap: 14px;
     padding: 6px 14px;
     border: none;
     border-radius: 999px;
@@ -315,9 +319,12 @@
     font-size: 0.8rem;
   }
 
+  /* Squares no bigger than 48px, so they don't loom on a wide screen; on a phone they share
+     out the width */
   .grid {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 48px));
+    justify-content: center;
     gap: 5px;
   }
 
