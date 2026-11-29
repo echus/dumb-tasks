@@ -197,7 +197,7 @@ await render(
   </style>
   <header>
     <h1>${MARK}dumb tasks</h1>
-    <div><p>A really simple todo list</p><p class="sub">Local-first · works offline · no account</p></div>
+    <div><p>A really simple todo list</p><p class="sub">Private · no account · just tasks</p></div>
   </header>
   <div class="window"><img src="${light.card}" /></div>`,
   THEMES.light,
