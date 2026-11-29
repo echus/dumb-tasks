@@ -365,6 +365,22 @@ describe('a removed list', () => {
     expect([...drive.files.values()].some((f) => f.content.includes('water plants'))).toBe(true);
   });
 
+  it('goes without a reload when this tab has only just left it', async () => {
+    const reload = vi.spyOn(console, 'error').mockImplementation(() => {}); // jsdom's "Not implemented: navigation"
+    const tab = await openTab();
+    await tab.addTask('buy milk');
+    const { id } = tab.addList();
+    await tab.switchTo(id);
+    tab.switchTo(tab.FIRST);
+    await tab.removeList(id);
+
+    expect(tab.lists).toMatchObject({ open: tab.FIRST, all: [{ id: tab.FIRST }] });
+    expect(await Dexie.getDatabaseNames()).toEqual(['dumb-tasks']);
+    await expectShown(tab, ['buy milk']);
+    expect(reload).not.toHaveBeenCalled();
+    reload.mockRestore();
+  });
+
   it('is never the first list', async () => {
     const tab = await openTab();
     await tab.removeList(tab.FIRST);

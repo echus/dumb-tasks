@@ -233,6 +233,19 @@ describe('another tab disconnecting', () => {
   });
 });
 
+describe('a disconnect while a sync waits for its turn', () => {
+  it('is not undone by that sync', async () => {
+    await connectedTab();
+    const tab = await openTab(); // loads the connection, and its first sync is done
+    const waiting = tab.syncNow(); // takes in the saved settings when its turn comes
+    await tab.disconnect();
+    await waiting;
+    expect(tab.sync.service).toBeNull();
+    const reloaded = await openTab();
+    expect(reloaded.sync.service).toBeNull();
+  });
+});
+
 describe('a sync that finishes late in another tab', () => {
   it('does not put back the connection this tab replaced', async () => {
     const a = await connectedTab();

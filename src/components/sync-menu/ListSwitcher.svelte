@@ -14,9 +14,12 @@
 
   async function remove(id: string) {
     deleting = true;
-    await removeList(id);
-    deleting = false;
-    asking = null;
+    try {
+      await removeList(id);
+    } finally {
+      deleting = false;
+      asking = null;
+    }
   }
 </script>
 
@@ -50,7 +53,7 @@
           {#if list.destination}
             <p>Delete this list from this device? Its tasks stay in {list.label}.</p>
           {:else}
-            <p>Delete this list? It does not sync, so its tasks are only on this device.</p>
+            <p>Delete this list? This also deletes its tasks because the list does not sync.</p>
           {/if}
           <div class="actions">
             <button class="action" disabled={deleting} onclick={() => remove(list.id)}>Delete list</button>

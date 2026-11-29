@@ -82,6 +82,9 @@ export function createSync(db: Database, { taken }: SyncOptions = {}) {
   let fullSignIn = false;
   let asked: Settings | null = null; // the connection the question is about
   let stopped = false;
+  let nowReady = () => {};
+  /** Settles once this device's connection has been read (see state.ready), or can't be. */
+  const ready = new Promise<void>((resolve) => (nowReady = resolve));
   const listening = new AbortController(); // ends the listeners that start syncs
   let interval: ReturnType<typeof setInterval> | undefined;
 
@@ -113,10 +116,15 @@ export function createSync(db: Database, { taken }: SyncOptions = {}) {
   /**
    * Saves the settings from a click, after any sync running in another tab: else that sync,
    * finishing late, could put back the connection this click replaced. Not around syncNow,
-   * which takes its own turn (locks don't nest).
+   * which takes its own turn (locks don't nest). `next`: what the click chose, put in place
+   * again in its turn: a sync of this tab that waited for its own turn first takes in the
+   * settings as saved (see catchUp), which are the ones from before the click.
    */
-  function saveInTurn(): Promise<void> {
-    return oneAtATime(() => saveSettings(db, settings));
+  function saveInTurn(next = settings): Promise<void> {
+    return oneAtATime(async () => {
+      settings = next;
+      await saveSettings(db, next);
+    });
   }
 
   function show() {
@@ -256,7 +264,7 @@ export function createSync(db: Database, { taken }: SyncOptions = {}) {
     tidied = false;
     rejectedPassword = null;
     state.needsSignIn = false;
-    await saveInTurn();
+    await saveInTurn(next);
     show();
     await syncNow();
   }
@@ -396,14 +404,19 @@ export function createSync(db: Database, { taken }: SyncOptions = {}) {
     state.needsUpdate = false;
     state.error = '';
     show();
-    await saveInTurn();
+    await saveInTurn(null);
+    show();
     if (was?.service === 'drive') signOut(was.connection).catch(() => {});
   }
 
   /** Loads this device's connection and syncs from then on, until `stop`. */
   async function start() {
-    device = await deviceId(db);
-    settings = await loadSettings(db);
+    try {
+      device = await deviceId(db);
+      settings = await loadSettings(db);
+    } finally {
+      nowReady();
+    }
     if (stopped) return; // while it loaded
     show();
     state.ready = true;
@@ -456,6 +469,7 @@ export function createSync(db: Database, { taken }: SyncOptions = {}) {
 
   return {
     state,
+    ready,
     start,
     stop,
     syncNow,
@@ -495,15 +509,19 @@ export const merge = () => open.merge();
 export const cancel = () => open.cancel();
 export const takeAsked = () => open.takeAsked();
 
-/** Syncs the database the app shows now. Called at startup, and after a switch and stopSync. */
-export function startSync(options?: SyncOptions): Promise<void> {
+/**
+ * Syncs the database the app shows now. Called at startup, and after a switch and stopSync.
+ * Settles after the first sync; `ready` as soon as the sync menu can be used.
+ */
+export function startSync(options?: SyncOptions): Promise<void> & { ready: Promise<void> } {
   open = createSync(shown, options);
-  return open.start();
+  return Object.assign(open.start(), { ready: open.ready });
 }
 
 /**
  * Ends the sync of the list that was open (see `stop`), and shows no sync until startSync:
- * what it showed was about that list. Settles once that sync is over.
+ * what it showed was about that list. Until then `sync.ready` is false, and the sync menu
+ * offers nothing to act on. Settles once that sync is over.
  */
 export function stopSync(): Promise<void> {
   const was = open;

@@ -51,8 +51,11 @@
 
   async function answer(act: () => unknown) {
     answering = true;
-    await act();
-    answering = false;
+    try {
+      await act();
+    } finally {
+      answering = false;
+    }
   }
 
   function stopAdding() {
@@ -66,7 +69,7 @@
   <ListSwitcher />
   {#if sync.question}
     <p>
-      <span class="account">{sync.question.account}</span> already has tasks. Merge them with the tasks in this list,
+      <span class="account">{sync.question.account}</span> already has tasks. Merge them with the tasks in this list
       or keep them in a separate list.
     </p>
     <div class="actions">
@@ -74,7 +77,7 @@
       <button class="action" disabled={answering} onclick={() => answer(keepSeparate)}>Keep separate</button>
       <button class="action quiet" disabled={answering} onclick={cancel}>Cancel</button>
     </div>
-  {:else}
+  {:else if sync.ready}
     {#if adding}
       <p class="adding">New list</p>
     {/if}

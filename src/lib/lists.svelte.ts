@@ -119,7 +119,13 @@ export const addWebDavList = (url: string, username: string, password: string) =
  */
 export async function keepSeparate() {
   const connection = takeAsked();
-  if (connection) await openAsNewList(connection);
+  if (!connection) return;
+  try {
+    await openAsNewList(connection);
+  } catch (e) {
+    if (connection.service === 'drive') signOut(connection.connection).catch(() => {});
+    sync.error = (e as Error).message;
+  }
 }
 
 let stopWatching = () => {};
@@ -158,7 +164,7 @@ async function load(atStartup: boolean): Promise<boolean> {
   // into that version or the first list, rather than keep writing the old shape.
   shown.on('versionchange', () => {
     leave();
-    location.reload();
+    if (db === shown) location.reload(); // not for a list this tab has left
     return false; // instead of Dexie's own close, which reopens on the next write
   });
 
@@ -170,9 +176,11 @@ async function load(atStartup: boolean): Promise<boolean> {
   }
   const dropped = dropOldTasks(shown); // sync does this too, but not every list syncs
   // After the first sync, so it sees every device's tasks. Not once another list is open
-  const synced = startSync({ taken: (destination) => taken(destination, id) }).finally(() => db === shown && refreshColoursOnce(coloursKey(id)));
+  const started = startSync({ taken: (destination) => taken(destination, id) });
+  const synced = started.finally(() => db === shown && refreshColoursOnce(coloursKey(id)));
   loaded = Promise.allSettled([demo, dropped, synced]);
   stopWatching = watchTasks();
+  await started.ready; // the sync menu can be used
   return true;
 }
 
@@ -242,10 +250,8 @@ async function show(id: string) {
 export function removeList(id: string): Promise<void> {
   return inTurn(async () => {
     if (id === FIRST || !lists.all.some((l) => l.id === id)) return;
-    if (id === lists.open) {
-      await show(FIRST);
-      await closed;
-    }
+    if (id === lists.open) await show(FIRST);
+    await closed; // the list may be the one this tab just left
     const name = databaseName(id);
     const gone = createDatabase(name);
     const connection = await loadSettings(gone).catch(() => null);
