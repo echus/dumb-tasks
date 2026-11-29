@@ -10,8 +10,8 @@
 
   // One section for the ways to keep tasks safe: a pill for each, as only one sync service
   // can be on at a time. It opens on the connected service, else on Drive where there is
-  // Drive (most people will want it). Above them the accounts, once there are several, and
-  // below a way to add one: the same pills then connect the new account.
+  // Drive (most people will want it). Below them the accounts, once there are several, with
+  // a row to add one (AccountSwitcher).
 
   type Option = 'drive' | 'webdav' | 'manual';
 
@@ -25,16 +25,14 @@
   ];
 
   let picked = $state<Option | null>(null);
-  // An account is being added: the options connect it, not the open account
-  let adding = $state(false);
-  const options = $derived(adding ? OPTIONS.filter((o) => o.id !== 'manual') : OPTIONS);
-  const shown = $derived<Option>(
-    adding ? (options.find((o) => o.id === picked) ?? options[0]).id : (picked ?? sync.service ?? OPTIONS[0].id),
-  );
+  const shown = $derived<Option>(picked ?? sync.service ?? OPTIONS[0].id);
 
   // The service last tried, so a failed connect shows its error in that service's option
   let tried = $state<'drive' | 'webdav' | null>(null);
-  const errorIn = $derived(!sync.error ? null : adding ? tried : (sync.service ?? tried));
+  const errorIn = $derived(!sync.error ? null : (sync.service ?? tried));
+
+  // A WebDAV server is being added as an account: its form shows in place of the options
+  let adding = $state(false);
 
   // Another account opened, the new one included: back to its own options
   $effect(() => {
@@ -62,15 +60,14 @@
 
   const leave = (lose = false) => answer(async () => (unsynced = !(await disconnectAccount(lose))));
 
-  function stopAdding() {
-    adding = false;
-    picked = null;
-    sync.error = '';
-  }
+  // The add row adds an account of the service whose option shows, once the open account is
+  // connected: before that, connecting is the next step
+  const add = $derived(
+    !sync.ready || !sync.service || unsynced || adding ? null : shown === 'manual' ? sync.service : shown,
+  );
 </script>
 
 <section>
-  <AccountSwitcher />
   {#if sync.question}
     <p>
       The tasks on this device are from <span class="account">{sync.question.from}</span>. Merge them into
@@ -89,12 +86,12 @@
       <button class="action" disabled={answering} onclick={() => leave(true)}>Disconnect</button>
       <button class="action quiet" disabled={answering} onclick={() => (unsynced = false)}>Cancel</button>
     </div>
+  {:else if adding}
+    <p class="adding">New WebDAV account</p>
+    <WebDavTab adding oncancel={() => (adding = false)} />
   {:else if sync.ready}
-    {#if adding}
-      <p class="adding">New account</p>
-    {/if}
     <div class="switch services" role="tablist" aria-label="Sync with">
-      {#each options as option (option.id)}
+      {#each OPTIONS as option (option.id)}
         <button
           role="tab"
           aria-selected={shown === option.id}
@@ -106,24 +103,16 @@
     </div>
     <div id="sync-option" role="tabpanel">
       {#if shown === 'drive'}
-        <DriveTab {adding} showError={errorIn === 'drive'} ontry={() => (tried = 'drive')} ondisconnect={leave} />
+        <DriveTab showError={errorIn === 'drive'} ontry={() => (tried = 'drive')} ondisconnect={leave} />
       {:else if shown === 'webdav'}
-        <WebDavTab {adding} showError={errorIn === 'webdav'} ontry={() => (tried = 'webdav')} ondisconnect={leave} />
+        <WebDavTab showError={errorIn === 'webdav'} ontry={() => (tried = 'webdav')} ondisconnect={leave} />
       {:else}
         <ManualTab />
       {/if}
     </div>
-    {#if adding}
-      <div class="actions more">
-        <button class="action quiet" onclick={stopAdding}>Cancel</button>
-      </div>
-    {:else if sync.service}
-      <div class="actions more">
-        <button class="action quiet add" onclick={() => (adding = true)}><Icon svg={ui.plus} size={12} />Add account</button>
-      </div>
-    {/if}
   {/if}
 </section>
+<AccountSwitcher {add} onwebdav={() => (adding = true)} />
 
 <style>
   /* The switch (app.css), with room below before the chosen service's part */
@@ -131,7 +120,7 @@
     margin-bottom: 12px;
   }
 
-  /* The accounts in a question, and the words over a new account's options: plain text, not grey */
+  /* The accounts in a question, and the words over a new account's form: plain text, not grey */
   .account,
   .adding {
     color: var(--text);
@@ -140,16 +129,5 @@
 
   .account {
     overflow-wrap: anywhere;
-  }
-
-  /* Add account, or the way out of adding one: under the option */
-  .more {
-    margin-top: 10px;
-  }
-
-  .add {
-    display: flex;
-    align-items: center;
-    gap: 5px;
   }
 </style>

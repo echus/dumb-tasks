@@ -251,14 +251,27 @@ describe('an added account', () => {
     await connect(tab, dav);
     await vi.waitFor(() => expect(tab.accounts.all[0].identity).not.toBeNull());
 
-    await tab.addWebDavAccount(other.root, other.username, 'wrong');
-    expect(tab.sync.error).not.toBe('');
+    await expect(tab.addWebDavAccount(other.root, other.username, 'wrong')).rejects.toThrow(
+      'The WebDAV server did not accept the username or password.',
+    );
     expect(tab.accounts.all).toHaveLength(1);
 
-    await add(tab, dav);
-    expect(tab.sync.error).toBe(`${account(dav)} is already on this device.`);
+    await expect(add(tab, dav)).rejects.toThrow(`${account(dav)} is already on this device.`);
     expect(tab.accounts).toMatchObject({ open: FIRST, all: [{ id: FIRST }] });
     expect(await databases()).toEqual(['dumb-tasks']);
+    expect(tab.sync.error).toBe(''); // not about the open account's sync
+  });
+
+  it('forgets a Google sign-in for an account the device already has', async () => {
+    google.clientId = 'client-id';
+    const tab = await openTab();
+    await tab.connectDrive();
+    await vi.waitFor(() => expect(tab.accounts.all[0].identity).toBe('drive me@example.com'));
+    expect(google.sessions.size).toBe(1);
+
+    await expect(tab.addDriveAccount()).rejects.toThrow('me@example.com is already on this device.');
+    expect(google.sessions.size).toBe(1);
+    expect(tab.accounts.all).toHaveLength(1);
   });
 
   it('stays signed in to Google beside the others', async () => {

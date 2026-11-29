@@ -203,8 +203,8 @@ HttpOnly cookie         keeps the refresh token so people stay signed in
 src/lib/accounts.svelte.ts                        accounts on this device, the open account and the switch
 src/lib/db.ts                                     database of the open account
 src/lib/sync/sync.svelte.ts                       createSync(db) - the sync of one database
-src/components/sync-menu/AccountSwitcher.svelte   account rows
-src/components/sync-menu/SyncSection.svelte       add account and the questions
+src/components/sync-menu/AccountSwitcher.svelte   account rows and the add row
+src/components/sync-menu/SyncSection.svelte       the questions and the form of a new WebDAV account
 ```
 
 One device can hold several accounts to sync with - Google accounts and WebDAV servers. The
@@ -218,7 +218,8 @@ time and tasks do not move between accounts.
 - The first account connects that database and takes the tasks in it
 - A new device starts with the `dumb-tasks` database. An added account gets `dumb-tasks-<id>`
   and starts with no tasks
-- "Add account" shows only when the open account is connected
+- The add row shows only when the open account is connected. It adds an account of the
+  service whose option shows - Google sign-in opens from that click and WebDAV shows its form
 - An account cannot be on the device twice
 - The accounts with their labels and the account that was open last are in localStorage - the
   switcher draws without opening every database

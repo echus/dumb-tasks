@@ -20,9 +20,10 @@
 
   const open = $derived(shared.open === 'sync');
 
-  // Google's script has to be loaded before the click that opens its popup.
+  // Google's script has to be loaded before the click that opens its popup: a connect, or
+  // a Google account added beside the open one
   $effect(() => {
-    if (open && sync.driveAvailable && sync.service !== 'webdav') loadGoogle().catch(() => {});
+    if (open && sync.driveAvailable) loadGoogle().catch(() => {});
   });
 
   function toggle() {

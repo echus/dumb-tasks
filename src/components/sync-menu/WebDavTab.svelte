@@ -7,13 +7,14 @@
   // The WebDAV option of the sync section
 
   interface Props {
-    adding?: boolean; // the server is for a new account, not the open one
-    showError: boolean; // sync's error is about WebDAV
-    ontry: () => void; // a connect starts, whose error should show here
-    ondisconnect: () => void;
+    adding?: boolean; // the form alone, for a new account beside the open one
+    showError?: boolean; // sync's error is about WebDAV
+    ontry?: () => void; // a connect starts, whose error should show here
+    ondisconnect?: () => void;
+    oncancel?: () => void; // the way out of adding
   }
 
-  let { adding = false, showError, ontry, ondisconnect }: Props = $props();
+  let { adding = false, showError = false, ontry, ondisconnect, oncancel }: Props = $props();
 
   const HELP = 'https://github.com/echus/dumb-tasks#set-up-webdav-sync';
 
@@ -21,19 +22,35 @@
   let formOpen = $state(false);
   let fields = $state({ url: '', username: '', password: '' });
   let checking = $state(false); // trying the address and sign-in before saving them
+  let addError = $state(''); // why the new account wasn't added
+  const error = $derived(adding ? addError : showError ? sync.error : '');
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
-    ontry();
     checking = true;
-    if (adding) await addWebDavAccount(fields.url, fields.username, fields.password);
-    else if (sync.service === 'webdav' && sync.needsSignIn) await reconnectWebDav(fields.password);
-    else await connectWebDav(fields.url, fields.username, fields.password);
-    checking = false;
-    if (!sync.error) {
-      fields = { url: '', username: '', password: '' };
-      formOpen = false;
+    try {
+      if (adding) {
+        // Added: the new account opens, and this form goes with the account that was open
+        addError = '';
+        await addWebDavAccount(fields.url, fields.username, fields.password).catch((e) => (addError = e.message));
+        return;
+      }
+      ontry?.();
+      if (sync.service === 'webdav' && sync.needsSignIn) await reconnectWebDav(fields.password);
+      else await connectWebDav(fields.url, fields.username, fields.password);
+      if (!sync.error) {
+        fields = { url: '', username: '', password: '' };
+        formOpen = false;
+      }
+    } finally {
+      checking = false;
     }
+  }
+
+  function cancel() {
+    if (adding) return oncancel?.();
+    formOpen = false;
+    sync.error = '';
   }
 
   // Connected: the form is done with, even before the first sync ends. Otherwise a quick
@@ -55,13 +72,13 @@
       </label>
       <div class="actions">
         <button class="action" type="submit" disabled={checking}>Sign in again</button>
-        <button class="action quiet" type="button" onclick={() => ondisconnect()}>Disconnect</button>
+        <button class="action quiet" type="button" onclick={() => ondisconnect?.()}>Disconnect</button>
       </div>
     </form>
   {:else}
     <div class="actions">
       <SyncNowButton />
-      <button class="action quiet" onclick={() => ondisconnect()}>Disconnect</button>
+      <button class="action quiet" onclick={() => ondisconnect?.()}>Disconnect</button>
     </div>
   {/if}
 {:else if !adding && sync.service === 'drive'}
@@ -86,16 +103,7 @@
     </p>
     <div class="actions">
       <button class="action" type="submit" disabled={checking}>{checking ? 'Connecting…' : 'Connect'}</button>
-      {#if !adding}
-        <button
-          class="action quiet"
-          type="button"
-          onclick={() => {
-            formOpen = false;
-            sync.error = '';
-          }}>Cancel</button
-        >
-      {/if}
+      <button class="action quiet" type="button" onclick={cancel}>Cancel</button>
     </div>
   </form>
 {:else}
@@ -104,6 +112,6 @@
     <button class="action" onclick={() => (formOpen = true)}>Connect WebDAV</button>
   </div>
 {/if}
-{#if showError}
-  <p class="error">{sync.error}</p>
+{#if error}
+  <p class="error">{error}</p>
 {/if}

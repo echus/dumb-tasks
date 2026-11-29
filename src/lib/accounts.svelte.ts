@@ -3,11 +3,10 @@ import { ulid } from 'ulid';
 import { createDatabase, db, FIRST_DATABASE, inTime, isDatabaseNewer, showDatabase } from './db';
 import { handleShareTarget, requestPersistentStorage } from './startup';
 import { dropOldTasks } from './sync/data-file';
-import { signOut } from './sync/google-auth';
-import { accountOf, identity, loadSettings, saveSettings, type Settings } from './sync/settings';
+import { fetchEmail } from './sync/drive';
+import { signIn, signOut } from './sync/google-auth';
+import { accountOf, identity, loadSettings, NOT_SYNCED, saveSettings, type Settings } from './sync/settings';
 import {
-  connectDrive,
-  connectWebDav,
   discard,
   disconnect,
   flush,
@@ -16,6 +15,7 @@ import {
   sync,
   TakenError,
 } from './sync/sync.svelte';
+import { serverUrl, WebDavBackend } from './sync/webdav';
 import { addDemoTasks, refreshDemoDeadlines } from './tasks/demo-tasks';
 import { clearHistory } from './tasks/history.svelte';
 import { refreshColoursOnce } from './tasks/recolour';
@@ -108,12 +108,28 @@ async function openAsNewAccount(connection: Settings) {
   await switchTo(account.id);
 }
 
-/** Adds a Google account, from a click: opens Google's sign-in popup. */
-export const addDriveAccount = () => connectDrive(openAsNewAccount);
+/**
+ * Adds a Google account, from a click: opens Google's sign-in popup. Throws what went wrong,
+ * for the menu to show: it is not about the open account's sync.
+ */
+export async function addDriveAccount() {
+  const connection = ulid().toLowerCase();
+  const token = await signIn(connection);
+  try {
+    const email = await fetchEmail(token.value);
+    await openAsNewAccount({ service: 'drive', email, token, fileId: null, connection, ...NOT_SYNCED });
+  } catch (e) {
+    signOut(connection).catch(() => {}); // nothing was saved that could use the sign-in
+    throw e;
+  }
+}
 
-/** Adds a WebDAV server, once a check finds the address and sign-in work. */
-export const addWebDavAccount = (url: string, username: string, password: string) =>
-  connectWebDav(url, username, password, openAsNewAccount);
+/** Adds a WebDAV server, once a check finds the address and sign-in work. Throws as for Drive. */
+export async function addWebDavAccount(url: string, username: string, password: string) {
+  const account = { url: serverUrl(url), username: username.trim(), password };
+  await new WebDavBackend(account, '').check(); // no device: a check names no file
+  await openAsNewAccount({ service: 'webdav', ...account, ...NOT_SYNCED });
+}
 
 /** An answer to sync's question: the tasks here go, undo steps and all, and the account's show. */
 export async function discardTasks() {

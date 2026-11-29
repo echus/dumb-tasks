@@ -29,7 +29,7 @@ test('keeps two accounts apart, each with its own server', async ({ browser }) =
 
   // A second account, the other server: it opens, with none of the first one's tasks
   await openMenu(page);
-  await page.getByRole('button', { name: 'Add account' }).click();
+  await page.getByRole('button', { name: 'Add WebDAV account' }).click();
   await fillIn(page, nextcloud);
   const switcher = page.getByRole('list', { name: 'Accounts' });
   const row = (server: typeof apache) => switcher.getByRole('button', { name: account(server), exact: true });
@@ -56,7 +56,8 @@ test('keeps two accounts apart, each with its own server', async ({ browser }) =
   // Disconnected: it goes from this device, and the first is back and the only one
   await openMenu(page);
   await page.getByRole('button', { name: 'Disconnect' }).click();
-  await expect(switcher).toHaveCount(0);
+  await expect(row(nextcloud)).toHaveCount(0);
+  await expect(row(apache)).toHaveCount(0); // no rows for one account
   await expect(task(page, 'Call the plumber')).toBeVisible();
   await expect(task(page, 'Water the plants')).toHaveCount(0);
   await expect(page.getByText(account(apache))).toBeVisible();
@@ -69,7 +70,7 @@ test('keeps two accounts apart, each with its own server', async ({ browser }) =
 test('will not add an account the device already has', async ({ browser }) => {
   const page = await connectedDevice(browser, apache);
   await openMenu(page);
-  await page.getByRole('button', { name: 'Add account' }).click();
+  await page.getByRole('button', { name: 'Add WebDAV account' }).click();
   await fillIn(page, apache);
   await expect(page.getByText(`${account(apache)} is already on this device.`)).toBeVisible();
   await expect(page.getByRole('list', { name: 'Accounts' })).toHaveCount(0);
@@ -90,7 +91,8 @@ test('asks before it takes the tasks of one account to another, and can discard 
   await page.getByRole('button', { name: 'Discard' }).click();
   await expect(page.getByText('Synced just now')).toBeVisible();
   await expect(task(page, 'Call the plumber')).toHaveCount(0);
-  await expect(page.getByRole('list', { name: 'Accounts' })).toHaveCount(0);
+  // One account, not a second one beside the first
+  await expect(page.getByRole('list', { name: 'Accounts' }).getByRole('button')).toHaveText('Add WebDAV account');
 
   // Nothing of them reached the new account
   const phone = await connectedDevice(browser, nextcloud);

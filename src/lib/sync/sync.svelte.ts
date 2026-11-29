@@ -45,9 +45,6 @@ export interface SyncOptions {
   taken?: (account: string) => boolean;
 }
 
-/** What a connect does with a sign-in that worked. */
-type Use = (next: Settings) => Promise<void>;
-
 /**
  * The sync of one database. Everything it reads and writes goes to `db`, so a sync that is
  * still running once the app shows other tasks can't write into them.
@@ -329,11 +326,8 @@ export function createSync(db: Database, { taken }: SyncOptions = {}) {
     if (next?.service === 'drive') signOut(next.connection).catch(() => {});
   }
 
-  /**
-   * Turns Drive sync on from a click: opens Google's sign-in popup. `use`: what to do with the
-   * sign-in, in place of syncing this database with it.
-   */
-  async function connectDrive(use: Use = offer) {
+  /** Turns Drive sync on from a click: opens Google's sign-in popup. */
+  async function connectDrive() {
     cancel();
     state.error = '';
     const connection = ulid().toLowerCase();
@@ -342,7 +336,7 @@ export function createSync(db: Database, { taken }: SyncOptions = {}) {
       const token = await signIn(connection);
       signedIn = true;
       const email = await fetchEmail(token.value);
-      await use(free({ service: 'drive', email, token, fileId: null, connection, ...NOT_SYNCED }));
+      await offer(free({ service: 'drive', email, token, fileId: null, connection, ...NOT_SYNCED }));
     } catch (e) {
       // Nothing was saved that could use the sign-in, so its cookie goes too
       if (signedIn) signOut(connection).catch(() => {});
@@ -376,14 +370,14 @@ export function createSync(db: Database, { taken }: SyncOptions = {}) {
     }
   }
 
-  /** Turns WebDAV sync on, once a check finds the address and sign-in work. `use`: as for Drive. */
-  async function connectWebDav(url: string, username: string, password: string, use: Use = offer) {
+  /** Turns WebDAV sync on, once a check finds the address and sign-in work. */
+  async function connectWebDav(url: string, username: string, password: string) {
     cancel();
     state.error = '';
     try {
       const account = { url: serverUrl(url), username: username.trim(), password };
       await new WebDavBackend(account, device).check();
-      await use(free({ service: 'webdav', ...account, ...NOT_SYNCED }));
+      await offer(free({ service: 'webdav', ...account, ...NOT_SYNCED }));
     } catch (e) {
       state.error = (e as Error).message;
     }
@@ -520,7 +514,7 @@ for (const key of Object.keys(untrack(() => open.state)) as (keyof Sync['state']
 }
 
 export const syncNow = () => open.syncNow();
-export const connectDrive = (use?: Use) => open.connectDrive(use);
+export const connectDrive = () => open.connectDrive();
 export const reconnectDrive = () => open.reconnectDrive();
 export const connectWebDav = (...account: Parameters<Sync['connectWebDav']>) => open.connectWebDav(...account);
 export const reconnectWebDav = (password: string) => open.reconnectWebDav(password);
