@@ -10,8 +10,9 @@
   let {
     bucket,
     autofocus = false,
+    alone = false,
     disabled = false,
-  }: { bucket: Bucket; autofocus?: boolean; disabled?: boolean } = $props();
+  }: { bucket: Bucket; autofocus?: boolean; alone?: boolean; disabled?: boolean } = $props();
 
   let text = $state('');
   let input: HTMLInputElement;
@@ -29,66 +30,77 @@
   }
 </script>
 
-<form onsubmit={submit}>
-  <!-- A label, so clicking the + puts the cursor in the field -->
-  <label class="icon" for="add-{bucket}" aria-hidden="true"><Icon svg={ui.plus} size={12} /></label>
-  <input
-    id="add-{bucket}"
-    bind:this={input}
-    bind:value={text}
-    placeholder="add a task"
-    aria-label="New task in {BUCKET_LABELS[bucket]}"
-    autocomplete="off"
-    enterkeyhint="done"
-    {disabled}
-  />
-  {#if text.trim()}
-    <!-- The Enter key's arrow, saying how to add it; also a button for touch screens -->
-    <button class="enter" type="submit" aria-label="Add task" title="Add (Enter)">
-      <Icon svg={ui.enter} size={16} />
-    </button>
-  {/if}
-</form>
+<div class="add" class:alone>
+  <form onsubmit={submit}>
+    <!-- A label, so clicking the + puts the cursor in the field -->
+    <label class="icon" for="add-{bucket}" aria-hidden="true"><Icon svg={ui.plus} size={12} /></label>
+    <input
+      id="add-{bucket}"
+      bind:this={input}
+      bind:value={text}
+      placeholder="add a task"
+      aria-label="New task in {BUCKET_LABELS[bucket]}"
+      autocomplete="off"
+      enterkeyhint="done"
+      {disabled}
+    />
+    {#if text.trim()}
+      <!-- The Enter key's arrow, saying how to add it; also a button for touch screens -->
+      <button class="enter" type="submit" aria-label="Add task" title="Add (Enter)">
+        <Icon svg={ui.enter} size={16} />
+      </button>
+    {/if}
+  </form>
+</div>
 
 <style>
-  /* Laid out like a task row (see TaskRow). Stays in view, just under the phone tabs, while
-     a long list scrolls past. */
-  form {
+  /* Stays in view, just under the phone tabs, while a long list scrolls past */
+  .add {
     position: sticky;
     top: var(--sticky-top, 0px);
     z-index: 1;
-    background: var(--surface);
-    box-shadow: 0 1px 0 var(--hairline); /* the divider, over the first task's, so it stays when stuck */
+  }
+
+  /* Laid out like a task row (see TaskRow). The divider under it is its own, so it stays
+     when stuck, and lies on the first task's (or the done line's): 1px more height, and
+     1px over what's next. */
+  form {
     display: flex;
     align-items: center;
     gap: 10px;
-    min-height: 46px;
-    padding: 0 12px;
-  }
-
-  /* The list's top edge and corners, drawn again over the list's own: while the row is stuck
-     under the tabs, the list's edge has scrolled away, and this keeps the row looking as it
-     does in place. On the list's white, so rows passing under don't show through the edge's
-     see-through colour, with the page colour around the corners and up to the tabs. */
-  form::before,
-  form::after {
-    content: '';
-    position: absolute;
-    z-index: -1; /* over the row's own white, under its contents */
-  }
-
-  form::before {
-    inset: -4px -1px auto;
-    height: calc(var(--radius) + 4px);
-    background: var(--bg);
-  }
-
-  form::after {
-    inset: -1px -1px 0;
-    border: 1px solid var(--glow-ring);
-    border-bottom: none;
-    border-radius: var(--radius) var(--radius) 0 0;
+    min-height: 47px;
+    padding: 0 12px 1px;
+    margin-bottom: -1px;
     background: var(--surface);
+    box-shadow: inset 0 -1px 0 var(--hairline);
+  }
+
+  /* Nothing under it: the list's edge is right below */
+  .alone form {
+    min-height: 46px;
+    padding-bottom: 0;
+    margin-bottom: 0;
+    box-shadow: none;
+  }
+
+  /* Phones: the top of the list's box, with its edge and rounded corners, the page colour
+     around them. The rows under it draw the rest (see BucketList). */
+  @media (max-width: 1099px) {
+    .add {
+      background: var(--bg);
+    }
+
+    form {
+      min-height: 48px;
+      border: 1px solid var(--glow-ring);
+      border-bottom: none;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    .alone form {
+      border-bottom: 1px solid var(--glow-ring);
+      border-radius: var(--radius);
+    }
   }
 
   /* An empty ring with a + where a task's emoji circle would be */

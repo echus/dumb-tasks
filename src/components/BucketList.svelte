@@ -47,7 +47,7 @@
     <!-- Scrolls on desktop, inside the list's edge (a border), so that stays put -->
     <div class="scroll">
       <!-- New tasks land at the top of a list, so the row to write one sits there -->
-      <AddTask {bucket} {autofocus} disabled={loading} />
+      <AddTask {bucket} {autofocus} alone={empty} disabled={loading} />
       <div class="rows">
         {#if loading && slow}
           <p class="loading"><span class="spinner" aria-hidden="true"></span>{retrying ? 'Trying again...' : 'Loading tasks...'}</p>
@@ -98,34 +98,31 @@
     text-transform: lowercase;
   }
 
-  /* clip, not hidden: hidden would make the list a scroll box, and on phones the sticky add
-     row would stick inside it instead of to the page */
-  /* The thin edge is a border: outside the rows, so neither they nor the sticky add row can
-     cover it. An edge drawn over the list instead came out wrong at the bottom of an empty
-     list on some screens, till something else made the page redraw. */
+  /* The white box with a thin edge is drawn by the list on desktop, and on phones by the add
+     row and the rows under it (see below) */
   .list {
     position: relative;
     isolation: isolate; /* keeps the sticky add row's z-index inside, so it scrolls under the phone tabs */
-    overflow: clip;
-    border: 1px solid var(--glow-ring);
-    border-radius: var(--radius);
-    background: var(--surface);
   }
-
 
   /* Below desktop width the buckets are tabs: only the selected one shows, and the tab
      already names it. */
   @media (max-width: 1099px) {
-    /* The add row sticks under the tabs while the page scrolls, and draws the list's top edge
-       and corners itself (see AddTask). So the rows under it clip, not the whole list, which
-       would cut that edge off. An empty list has nothing to scroll past. */
-    .list:not(.empty) {
-      overflow: visible;
-    }
-
+    /* The add row sticks under the tabs while the page scrolls past, so the box is two: the
+       add row with the top edge and corners (see AddTask), and the rows with the rest. Each
+       draws its own edge, so the add row looks the same stuck as in place. */
+    /* clip, not hidden: hidden would make the rows a scroll box */
     .rows {
       overflow: clip;
-      border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
+      border: 1px solid var(--glow-ring);
+      border-top: none;
+      border-radius: 0 0 var(--radius) var(--radius);
+      background: var(--surface);
+    }
+
+    /* Just the add row: it draws the whole box */
+    .empty .rows {
+      border: none;
     }
 
     section.inactive {
@@ -149,10 +146,15 @@
       max-height: 100%;
     }
 
+    /* clip, not hidden: hidden would make the list a scroll box */
     .list {
       display: flex;
       flex-direction: column;
       min-height: 0;
+      overflow: clip;
+      border: 1px solid var(--glow-ring);
+      border-radius: var(--radius);
+      background: var(--surface);
     }
 
     .scroll {

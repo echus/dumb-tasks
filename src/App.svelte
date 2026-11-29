@@ -72,16 +72,10 @@
     }
   });
 
-  // The phone tab bar sticks to the top, so each list's add row sticks just below it, with
-  // the list's top edge (drawn by the row, see AddTask) on the first whole screen pixel under
-  // the bar. A line between screen pixels comes out thicker and blurred.
+  // The phone tab bar sticks to the top, so each list's add row sticks just below it: at its
+  // exact height, fraction and all, so they meet without a gap. No bar on desktop.
   let barSize = $state<ResizeObserverSize[]>();
-  const stickyTop = $derived.by(() => {
-    const height = barSize?.[0]?.blockSize ?? 0;
-    if (!height) return 0; // no bar on desktop
-    const ratio = window.devicePixelRatio || 1;
-    return Math.ceil(height * ratio) / ratio + 1;
-  });
+  const stickyTop = $derived(barSize?.[0]?.blockSize ?? 0);
 </script>
 
 <header>
