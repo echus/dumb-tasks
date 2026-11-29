@@ -305,7 +305,7 @@ describe('Google Drive', () => {
 
   it("won't sync with a new token for another account, and signs that one out", async () => {
     const tab = await driveTab();
-    google.account = 'someone@example.com'; // as if another sign-in took the Worker's place
+    google.takeOver('someone@example.com');
     anHourLater();
     drive.calls = [];
     await tab.syncNow();
@@ -316,7 +316,7 @@ describe('Google Drive', () => {
 
   it('says it is another account even when reading with its token fails', async () => {
     const tab = await driveTab();
-    google.account = 'someone@example.com';
+    google.takeOver('someone@example.com');
     anHourLater();
     const fetchDrive = drive.fetch;
     drive.fetch = async (input, init) =>
@@ -352,6 +352,42 @@ describe('Google Drive', () => {
       error: 'This is other@example.com, not me@example.com. To use a different account, disconnect first.',
     });
     expect(google.signOuts).toBe(1);
+  });
+
+  it('keeps a sign-in of its own with the Worker, and forgets only that one on a disconnect', async () => {
+    const tab = await driveTab();
+    const [connection] = google.sessions.keys();
+    expect(connection).toMatch(/^[0-9a-z]{26}$/);
+    google.sessions.set(undefined, 'old@example.com'); // another list's, from before lists
+
+    await tab.disconnect();
+    expect([...google.sessions.keys()]).toEqual([undefined]);
+    await tab.connectDrive();
+    expect(google.sessions.has(connection)).toBe(false); // a new one each time
+    expect(google.sessions.size).toBe(2);
+  });
+
+  it('goes on with the one sign-in from before lists', async () => {
+    vi.resetModules();
+    const { db } = await import('$lib/db');
+    const token = { value: 'gone', expiresAt: 0 };
+    await db.settings.put({ key: 'drive', value: JSON.stringify({ email: 'me@example.com', token }) });
+    google.workerSignedIn = true;
+    google.sessions.set(undefined, 'me@example.com');
+
+    const tab = await openTab();
+    expect(tab.sync).toMatchObject({ service: 'drive', needsSignIn: false, error: '' });
+    await tab.disconnect();
+    expect(google.sessions.size).toBe(0);
+  });
+
+  it('forgets the sign-in when the connect fails after it', async () => {
+    const tab = await openTab();
+    drive.failWith = 500;
+    await tab.connectDrive();
+    expect(tab.sync).toMatchObject({ service: null });
+    expect(tab.sync.error).not.toBe('');
+    expect(google.sessions.size).toBe(0);
   });
 
   it('opens the full sign-in on the next click when the quick one fails', async () => {

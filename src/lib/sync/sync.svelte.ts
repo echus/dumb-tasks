@@ -1,3 +1,4 @@
+import { ulid } from 'ulid';
 import { DRIVE_AVAILABLE } from '../config';
 import { db as shown, FIRST_DATABASE, type Database } from '../db';
 import { DriveAuthError, DriveBackend, fetchEmail, ORIGIN as DRIVE_ORIGIN } from './drive';
@@ -125,7 +126,7 @@ export function createSync(db: Database) {
   async function freshToken(current: DriveSettings): Promise<{ value: string; checked?: Promise<void> } | null> {
     if (current.token.expiresAt - EXPIRY_MARGIN > Date.now()) return { value: current.token.value };
     warmUpDrive();
-    const token = await refreshToken();
+    const token = await refreshToken(current.connection);
     if (settings !== current) return null; // disconnected meanwhile
     if (!token) {
       askToSignIn();
@@ -136,7 +137,7 @@ export function createSync(db: Database) {
     const checked = fetchEmail(token.value).then(async (email) => {
       if (settings !== current) throw new Error('Disconnected.'); // not shown: the sync drops it
       if (email !== current.email) {
-        signOut().catch(() => {});
+        signOut(current.connection).catch(() => {});
         throw new SignedOutError('Signed in to another account.'); // asks to sign in again
       }
       state.needsSignIn = false;
@@ -242,11 +243,16 @@ export function createSync(db: Database) {
   /** Turns Drive sync on from a click: opens Google's sign-in popup. */
   async function connectDrive() {
     state.error = '';
+    const connection = ulid().toLowerCase();
+    let signedIn = false;
     try {
-      const token = await signIn();
+      const token = await signIn(connection);
+      signedIn = true;
       const email = await fetchEmail(token.value);
-      await connect({ service: 'drive', email, token, fileId: null, ...NOT_SYNCED });
+      await connect({ service: 'drive', email, token, fileId: null, connection, ...NOT_SYNCED });
     } catch (e) {
+      // Nothing was saved that could use the sign-in, so its cookie goes too
+      if (signedIn && settings?.service !== 'drive') signOut(connection).catch(() => {});
       state.error = (e as Error).message;
     }
   }
@@ -257,12 +263,12 @@ export function createSync(db: Database) {
     const current = settings;
     state.error = '';
     try {
-      const token = await signIn(fullSignIn ? undefined : current.email);
+      const token = await signIn(current.connection, fullSignIn ? undefined : current.email);
       const email = await fetchEmail(token.value);
       if (settings !== current) return; // disconnected meanwhile
       // Merging this device's tasks into another account should be a choice, not a slip
       if (email !== current.email) {
-        signOut().catch(() => {}); // the Worker now holds the other account's sign-in
+        signOut(current.connection).catch(() => {}); // the Worker now holds the other account's sign-in
         throw new Error(`This is ${email}, not ${current.email}. To use a different account, disconnect first.`);
       }
       current.token = token;
@@ -318,7 +324,7 @@ export function createSync(db: Database) {
     state.error = '';
     show();
     await saveInTurn();
-    if (was?.service === 'drive') signOut().catch(() => {});
+    if (was?.service === 'drive') signOut(was.connection).catch(() => {});
   }
 
   /** Loads this device's connection and syncs from then on, until `stop`. */

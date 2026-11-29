@@ -4,12 +4,20 @@ import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeDav } from '../helpers/fake-dav';
+import { FakeDrive } from '../helpers/fake-drive';
+import { fakeGoogle } from '../helpers/fake-google';
 import { serve } from '../helpers/fake-server';
 import { setUpDevice } from '../helpers/test-device';
 import type { Task } from '$lib/types';
 
+// Built when a tab first loads the sync module, after this file's top level has run
+vi.mock('$lib/sync/google-auth', () => google.module);
+vi.mock('$lib/config', () => google.config);
+const google = fakeGoogle();
+
 let dav: FakeDav;
 let other: FakeDav;
+let drive: FakeDrive;
 
 /** A tab of the app, opened or reloaded. Each has its own copy of every module. */
 async function openTab() {
@@ -43,9 +51,12 @@ const onServer = (server: FakeDav, text: string) => [...server.files.values()].s
 beforeEach(() => {
   dav = new FakeDav();
   other = new FakeDav('https://dav.example.org/files/', 'someone', 'other secret');
-  vi.stubGlobal('fetch', vi.fn(serve(dav, other)));
+  google.reset();
+  drive = new FakeDrive();
+  drive.tokens = google.tokens;
+  vi.stubGlobal('fetch', vi.fn(serve(dav, other, drive)));
   setUpDevice();
-  vi.useFakeTimers({ toFake: ['setInterval'] });
+  vi.useFakeTimers({ toFake: ['setInterval', 'Date'] });
 });
 
 afterEach(async () => {
@@ -168,6 +179,30 @@ describe('sync', () => {
     await tab.switchTo(tab.addList().id);
     await vi.waitFor(() => expect(onServer(dav, 'buy oat milk')).toBe(true), { timeout: 2_500 });
     await expectShown(tab, []);
+  });
+});
+
+describe('Google Drive', () => {
+  it('keeps each list signed in to its own account', async () => {
+    google.clientId = 'client-id';
+    const tab = await openTab();
+    await tab.connectDrive();
+    const second = tab.addList();
+    await tab.switchTo(second.id);
+    google.account = 'work@example.com';
+    await tab.connectDrive();
+    expect(tab.sync).toMatchObject({ account: 'work@example.com', error: '' });
+    expect(google.sessions.size).toBe(2);
+
+    // Both tokens run out, so each list asks the Worker for a new one
+    vi.setSystemTime(Date.now() + 3_600_000);
+    await tab.syncNow();
+    expect(tab.sync).toMatchObject({ account: 'work@example.com', needsSignIn: false, error: '' });
+    await tab.switchTo(tab.FIRST);
+    await vi.waitFor(() => expect(tab.sync.lastSyncedAt).not.toBeNull());
+    await tab.syncNow();
+    expect(tab.sync).toMatchObject({ account: 'me@example.com', needsSignIn: false, error: '' });
+    expect(tab.lists.all.map((l: { label: string }) => l.label)).toEqual(['me@example.com', 'work@example.com']);
   });
 });
 

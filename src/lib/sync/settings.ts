@@ -21,6 +21,8 @@ export interface DriveSettings extends Progress {
   email: string;
   token: AccessToken;
   fileId: string | null; // this device's file in Drive
+  // Names the Worker's cookie for this sign-in (see google-auth.ts). None: from before lists
+  connection?: string;
 }
 
 // The password is kept as entered, like the Drive token. Best an app password, which can be
