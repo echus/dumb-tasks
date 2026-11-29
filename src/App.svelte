@@ -67,8 +67,10 @@
     }
   });
 
-  // The phone tab bar sticks to the top, so each list's add row sticks just below it.
-  let barHeight = $state(0);
+  // The phone tab bar sticks to the top, so each list's add row sticks just below it. Its
+  // height can have a fraction: rounded up, so the bar never covers the add row's top line.
+  let barSize = $state<ResizeObserverSize[]>();
+  const barHeight = $derived(Math.ceil(barSize?.[0]?.blockSize ?? 0));
 </script>
 
 <header>
@@ -124,7 +126,7 @@
     </div>
   {/if}
 
-  <div class="bar" bind:clientHeight={barHeight}>
+  <div class="bar" bind:borderBoxSize={barSize}>
     <!-- Dropping a dragged task on a tab sends it to the end of that list, without switching
          tabs; holding it there opens the tab (see drag-and-drop.ts) -->
     <div class="tabs" role="tablist" aria-label="Buckets">
@@ -141,8 +143,8 @@
     </div>
   </div>
 
-  <!-- 1px under the bar: its height has a fraction, rounded here, which left a gap -->
-  <main style:--sticky-top="{Math.max(0, barHeight - 1)}px">
+  <!-- 1px below the bar, for the add row's top line (see AddTask). No bar on desktop. -->
+  <main style:--sticky-top="{barHeight ? barHeight + 1 : 0}px">
     {#each BUCKETS as bucket (bucket)}
       <BucketList
         {bucket}
