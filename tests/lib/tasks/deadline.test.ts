@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysUntil, deadlineHeat, describeDeadline, parseDeadline } from '$lib/tasks/deadline';
+import { daysUntil, deadlineBand, describeDeadline, parseDeadline } from '$lib/tasks/deadline';
 
 // Monday 26 October 2026
 const ref = new Date(2026, 9, 26, 10, 0);
@@ -104,18 +104,17 @@ describe('describeDeadline', () => {
   });
 });
 
-describe('deadlineHeat', () => {
+describe('deadlineBand', () => {
+  // ref is Monday 26 October 2026
   it.each([
-    ['2026-10-24', 1],
-    ['2026-10-26', 1],
-    ['2026-10-31', 0.5],
-    ['2026-11-05', 0],
-    ['2026-12-25', 0],
-  ])('%s → %s', (deadline, heat) => {
-    expect(deadlineHeat(deadline, ref)).toBe(heat);
-  });
-
-  it('cools a little each day', () => {
-    expect(deadlineHeat('2026-10-28', ref)).toBeGreaterThan(deadlineHeat('2026-10-29', ref));
+    ['2026-10-25', 'overdue'],
+    ['2026-10-26', 'soon'], // today
+    ['2026-10-27', 'soon'], // tomorrow
+    ['2026-10-28', 'week'], // 2 days
+    ['2026-11-01', 'week'], // 6 days
+    ['2026-11-02', 'later'], // a week: where the wording gets a date too
+    ['2026-12-25', 'later'],
+  ])('%s → %s', (deadline, band) => {
+    expect(deadlineBand(deadline, ref)).toBe(band);
   });
 });

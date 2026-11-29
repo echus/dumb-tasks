@@ -22,9 +22,10 @@
   /* Ink: the accent is the text colour itself, so the emoji circles are the only colour */
   --accent: var(--text);
   --on-accent: #121314;
-  /* Deadlines shade from green (plenty of time) through yellow to red (due/overdue). The -ink
-     colours are what their text uses: the colours themselves on the dark lists, a little
-     deeper on white, but kept bright so the yellows don't turn brown. */
+  /* Status colours: red for a deadline that's due (and sync that needs attention), yellow for
+     one within the week, green for sync that's working. The -ink colours are what text uses:
+     the colours themselves on the dark lists, a little deeper on white, but kept bright so
+     the yellow doesn't turn brown. */
   --due-later: #39ff14;
   --due-near: #ffd000;
   --due-soon: #ff2d55;

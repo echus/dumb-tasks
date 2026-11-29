@@ -2,7 +2,7 @@
   import { tick } from 'svelte';
   import BucketName from './BucketName.svelte';
   import Icon from './Icon.svelte';
-  import { daysUntil, deadlineHeat, describeDeadline } from '$lib/tasks/deadline';
+  import { deadlineBand, describeDeadline } from '$lib/tasks/deadline';
   import { PLAIN_ICON } from '$lib/tasks/circle-colours';
   import * as ui from '$lib/ui/icons';
   import { completeTask, deleteTask, derive, dismissDeadline, editText, moveTask, shiftTask } from '$lib/tasks/tasks';
@@ -275,10 +275,7 @@
         </button>
       {/if}
       {#if shown.deadline}
-        <span
-          class="due"
-          class:overdue={daysUntil(shown.deadline.date, clock.now) < 0}
-          style:--heat={deadlineHeat(shown.deadline.date, clock.now)}
+        <span class="due {deadlineBand(shown.deadline.date, clock.now)}"
           >{describeDeadline(shown.deadline.date, clock.now)}</span
         >
       {/if}
@@ -528,9 +525,8 @@
   }
 
   /* A deadline: on a line of its own under the text, which gives up its bottom room for it.
-     Shades from green with plenty of time, through yellow, to red when it's due: --heat
-     (0 → 1) runs green → yellow over its first half and yellow → red over its second.
-     Overdue is a step deeper than due today: darker on white, lighter on the dark lists. */
+     A light grey till it's close: amber within the week, red today and
+     tomorrow, a step deeper once overdue (darker on white, lighter on the dark lists). */
   .body {
     flex: 1;
     min-width: 0;
@@ -545,21 +541,19 @@
   }
 
   .due {
-    /* In srgb: oklch takes green and yellow through olive, which looked muddy */
-    --ink: color-mix(
-      in srgb,
-      var(--due-soon-ink) clamp(0%, (var(--heat) * 2 - 1) * 100%, 100%),
-      color-mix(
-        in srgb,
-        var(--due-near-ink) clamp(0%, var(--heat) * 200%, 100%),
-        var(--due-later-ink)
-      )
-    );
     padding-bottom: 11px;
-    color: var(--ink);
+    color: color-mix(in srgb, var(--muted) 60%, var(--surface)); /* lighter than other small print */
     font-size: 0.8em;
     font-weight: 600;
     line-height: 1.4;
+  }
+
+  .due.week {
+    color: var(--due-near-ink);
+  }
+
+  .due.soon {
+    color: var(--due-soon-ink);
   }
 
   /* Mixed in srgb: in oklch the red turns towards the text's blue-grey, purple */

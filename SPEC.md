@@ -218,7 +218,7 @@ an upgrade.
 ## Deadlines
 
 ```
-src/lib/tasks/deadline.ts       parser, wording and deadlineHeat
+src/lib/tasks/deadline.ts       parser, wording and colour band
 src/components/TaskRow.svelte   the deadline line and its colours
 ```
 
@@ -257,14 +257,13 @@ distance needs. The count comes first so the soonest is plain without knowing to
 - No "this" or "next" Friday - people read them differently
 - Dates in the device language's order
 
-The colour is a gradient over `HEAT_HORIZON` (10 days). Days in between get a mix of the two
-nearest colours.
+The colour marks only what needs attention, in four steps that change where the wording does.
 
 | Time left | Colour |
 | --- | --- |
-| 10 days or more | Green |
-| 5 days | Yellow |
-| Due today | Red |
+| A week or more | Grey, like other small print |
+| 2 to 6 days | Amber |
+| Today and tomorrow | Red |
 | Overdue | A deeper red - darker on light lists, lighter on dark ones |
 
 ## Icons

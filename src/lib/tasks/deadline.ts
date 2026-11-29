@@ -123,11 +123,17 @@ export function deadlineDate(deadline: string, today: Date = new Date(), locale?
   return new Intl.DateTimeFormat(locale, options).format(new Date(y, m - 1, d));
 }
 
-// Days out at which a badge has cooled all the way to green; it's yellow halfway there.
-const HEAT_HORIZON = 10;
+export type DeadlineBand = 'overdue' | 'soon' | 'week' | 'later';
 
-/** How close a deadline is: 1 when due today (or overdue), easing to 0 at HEAT_HORIZON days. */
-export function deadlineHeat(deadline: string, today: Date = new Date()): number {
+/**
+ * How urgent a deadline is, for its colour. Four steps, so colour only marks what needs
+ * attention: today and tomorrow, then the rest of the week (where the wording switches from
+ * a weekday to a date, see describeDeadline), then later, which isn't marked at all.
+ */
+export function deadlineBand(deadline: string, today: Date = new Date()): DeadlineBand {
   const n = daysUntil(deadline, today);
-  return Math.min(1, Math.max(0, 1 - n / HEAT_HORIZON));
+  if (n < 0) return 'overdue';
+  if (n <= 1) return 'soon';
+  if (n < 7) return 'week';
+  return 'later';
 }
