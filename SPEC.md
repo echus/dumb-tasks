@@ -366,8 +366,8 @@ src/lib/ui/done-view.svelte.ts  opens and closes the done history at #done
   picker
 - The app's name at the top goes back to the lists, as on most sites
 - A month calendar, Monday first, with the tasks of the picked day below it. Opens on today
-- The month's name and its total, "November 2026 · 54 done", are one pill that lists every
-  task done that month. It is raised like a switch's chosen option while the month shows
+- The month's name is a pill that lists every task done that month, with their total in the
+  line under the calendar. It is raised like a switch's chosen option while the month shows
 - "back to today" on the title line, only while something other than today shows
 - Over the list - "3 tasks done on Tue 17 Nov", with the number in green (or plain for 0)
   and the words between in grey, so the eye goes to the number and the day

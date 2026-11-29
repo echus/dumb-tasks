@@ -35,11 +35,6 @@
   const month = $derived((target ?? today).slice(0, 7));
   const picked = $derived(target === null ? today : target.length === 10 ? target : null);
 
-  // How many were done in the month shown, beside its name
-  const monthTotal = $derived(
-    [...byDay].filter(([day]) => day.startsWith(month)).reduce((sum, [, done]) => sum + done.length, 0),
-  );
-
   const kept = (day: string) => day >= firstKept && day <= today;
   const count = (day: string) => byDay.get(day)?.length ?? 0;
   const pick = (day: string) => showDone(day === today ? null : day);
@@ -111,14 +106,14 @@
         >
           <Icon svg={ui.caretLeft} size={16} />
         </button>
-        <!-- The month, with its total, lists every task done that month: raised like a switch's
-             chosen option while it's what shows -->
+        <!-- The month lists every task done that month, with their total in the line under the
+             calendar: raised like a switch's chosen option while it's what shows -->
         <button
           class="month"
           aria-pressed={picked === null}
           aria-label="Show every task done in {monthLabel(month)}"
           onclick={() => showDone(month)}
-          >{monthLabel(month)}<span class="month-sum">{monthTotal} done</span></button
+          >{monthLabel(month)}</button
         >
         <button class="arrow" aria-label="Next month" disabled={month >= today.slice(0, 7)} onclick={() => showDone(addMonths(month, 1))}>
           <Icon svg={ui.caretRight} size={16} />
@@ -289,9 +284,6 @@
   /* A pill, raised (as .action and the switch's chosen option, app.css) while the whole month
      shows; flat once a day is picked */
   .month {
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
     padding: 6px 14px;
     border: none;
     border-radius: 999px;
@@ -312,11 +304,6 @@
     box-shadow:
       0 0 0 1px var(--glow-ring),
       0 1px 2px rgb(0 0 0 / 0.15);
-  }
-
-  .month-sum {
-    color: var(--muted);
-    font-size: 0.8rem;
   }
 
   /* Squares no bigger than 48px, so they don't loom on a wide screen; on a phone they share
