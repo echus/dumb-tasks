@@ -1,16 +1,18 @@
 <script lang="ts">
   import Status from './Status.svelte';
   import SyncNowButton from './SyncNowButton.svelte';
+  import { addWebDavList } from '$lib/lists.svelte';
   import { connectWebDav, disconnect, reconnectWebDav, sync } from '$lib/sync/sync.svelte';
 
   // The WebDAV option of the sync section
 
   interface Props {
+    adding?: boolean; // the server is for a new list, not the open one
     showError: boolean; // sync's error is about WebDAV
     ontry: () => void; // a connect starts, whose error should show here
   }
 
-  let { showError, ontry }: Props = $props();
+  let { adding = false, showError, ontry }: Props = $props();
 
   const HELP = 'https://github.com/echus/dumb-tasks#set-up-webdav-sync';
 
@@ -23,7 +25,8 @@
     e.preventDefault();
     ontry();
     checking = true;
-    if (sync.service === 'webdav' && sync.needsSignIn) await reconnectWebDav(fields.password);
+    if (adding) await addWebDavList(fields.url, fields.username, fields.password);
+    else if (sync.service === 'webdav' && sync.needsSignIn) await reconnectWebDav(fields.password);
     else await connectWebDav(fields.url, fields.username, fields.password);
     checking = false;
     if (!sync.error) {
@@ -41,7 +44,7 @@
   });
 </script>
 
-{#if sync.service === 'webdav'}
+{#if !adding && sync.service === 'webdav'}
   <Status />
   {#if sync.needsSignIn}
     <form onsubmit={submit}>
@@ -60,9 +63,9 @@
       <button class="action quiet" onclick={disconnect}>Disconnect</button>
     </div>
   {/if}
-{:else if sync.service === 'drive'}
+{:else if !adding && sync.service === 'drive'}
   <p>Disconnect Google Drive to sync with WebDAV.</p>
-{:else if formOpen}
+{:else if adding || formOpen}
   <form onsubmit={submit}>
     <label>
       Folder address
@@ -82,14 +85,16 @@
     </p>
     <div class="actions">
       <button class="action" type="submit" disabled={checking}>{checking ? 'Connecting…' : 'Connect'}</button>
-      <button
-        class="action quiet"
-        type="button"
-        onclick={() => {
-          formOpen = false;
-          sync.error = '';
-        }}>Cancel</button
-      >
+      {#if !adding}
+        <button
+          class="action quiet"
+          type="button"
+          onclick={() => {
+            formOpen = false;
+            sync.error = '';
+          }}>Cancel</button
+        >
+      {/if}
     </div>
   </form>
 {:else}

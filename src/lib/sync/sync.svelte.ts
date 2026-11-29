@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { ulid } from 'ulid';
 import { DRIVE_AVAILABLE } from '../config';
 import { db as shown, FIRST_DATABASE, type Database } from '../db';
@@ -476,7 +477,7 @@ let open = $state.raw(createSync(shown));
 
 /** The open list's sync state. */
 export const sync = {} as Sync['state'];
-for (const key of Object.keys(open.state) as (keyof Sync['state'])[]) {
+for (const key of Object.keys(untrack(() => open.state)) as (keyof Sync['state'])[]) {
   Object.defineProperty(sync, key, {
     enumerable: true,
     get: () => open.state[key],
