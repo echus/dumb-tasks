@@ -89,8 +89,8 @@ let state: SyncState;
 let skipped: Skipped;
 
 /** Syncs as the app does, keeping the state between syncs. Returns whether it pushed. */
-async function sync(options: Parameters<typeof syncWith>[2] = {}): Promise<boolean> {
-  const { pushed, skipped: left, ...next } = await syncWith(remote, state, options);
+async function sync(options: Parameters<typeof syncWith>[3] = {}): Promise<boolean> {
+  const { pushed, skipped: left, ...next } = await syncWith(db, remote, state, options);
   state = next;
   skipped = left;
   return pushed;

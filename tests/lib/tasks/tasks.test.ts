@@ -264,12 +264,12 @@ describe('mergeTask', () => {
 describe('export / import', () => {
   it('round-trips through JSON and merges into existing data', async () => {
     const id = (await addTask('buy milk', t0))!;
-    const backup = parseDataFile(JSON.stringify(await exportData(later(1))));
+    const backup = parseDataFile(JSON.stringify(await exportData(db, later(1))));
     expect(backup.schemaVersion).toBe(1);
 
     await moveTask(id, 'week', null, later(2));
 
-    const result = await importData(backup);
+    const result = await importData(db, backup);
     expect(result).toEqual({ added: 0, merged: 1 });
     // Local move is newer than the backup, so it survives the import.
     expect((await db.tasks.get(id))!.bucket).toBe('week');

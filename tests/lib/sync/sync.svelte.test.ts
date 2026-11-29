@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // @vitest-environment-options {"url": "https://dumbtasks.app/"}
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { SCHEMA_VERSION } from '$lib/sync/data-file';
 import { FakeDav } from '../../helpers/fake-dav';
@@ -108,6 +109,70 @@ describe('a local edit', () => {
     await tab.syncNow();
     expect(tab.sync.changesWaiting).toBe(false);
     expect(synced('buy oat milk')).toBe(true);
+  });
+});
+
+describe('a sync of another database', () => {
+  const SECOND = 'dumb-tasks-second';
+  const onOther = (text: string) => [...other.files.values()].some((f) => f.content.includes(text));
+
+  let second: ReturnType<Tab['createSync']>;
+
+  // Stopped, or its listeners would sync with the next test's servers
+  afterEach(async () => {
+    await second.stop();
+    await Dexie.delete(SECOND);
+  });
+
+  /** A tab that syncs its tasks with `dav`, and a second database that syncs with `other`. */
+  async function twoSyncs() {
+    const tab = await connectedTab();
+    const { createDatabase, db: shown } = await import('$lib/db');
+    const { addTask } = await import('$lib/tasks/tasks');
+    await addTask('buy milk');
+    await tab.syncNow();
+    // The same task, as a phone would have put it on the other server
+    const [file] = [...dav.files.values()];
+    other.add('device-phone.json', file.content.replace('buy milk', 'water plants'));
+
+    const db = createDatabase(SECOND);
+    second = tab.createSync(db);
+    await second.start();
+    await second.connectWebDav(other.root, other.username, other.password);
+    expect(second.state.error).toBe('');
+    return { tab, shown, db, addTask };
+  }
+
+  const texts = async (db: { tasks: { toArray(): Promise<{ text: string }[]> } }) =>
+    (await db.tasks.toArray()).map((t) => t.text);
+
+  it('reads and writes that database, not the one the app shows', async () => {
+    const { tab, shown, db, addTask } = await twoSyncs();
+    expect(await texts(db)).toEqual(['water plants']);
+    expect(await texts(shown)).toEqual(['buy milk']);
+
+    await addTask('feed cat');
+    await Promise.all([tab.syncNow(), second.syncNow()]);
+    expect(onOther('feed cat')).toBe(false);
+    expect(await texts(db)).toEqual(['water plants']);
+  });
+
+  it('pushes the edits that wait when it stops, and then syncs no more', async () => {
+    const { db } = await twoSyncs();
+    const { localChanged } = await import('$lib/sync/local-changes');
+    const [task] = await db.tasks.toArray();
+    await db.tasks.put({ ...task, id: `${task.id}2`, text: 'call plumber' });
+    localChanged();
+    expect(second.state.changesWaiting).toBe(true);
+
+    await second.stop();
+    expect(onOther('call plumber')).toBe(true);
+
+    other.calls = [];
+    localChanged(true);
+    window.dispatchEvent(new Event('online'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(other.calls).toEqual([]);
   });
 });
 

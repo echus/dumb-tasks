@@ -58,7 +58,7 @@ async function start() {
   addDemoTasks()
     .then(() => refreshDemoDeadlines())
     .finally(handleShareTarget); // so a task shared on a first visit doesn't stop the demo
-  dropOldTasks(); // sync does this too, but not every device syncs
+  dropOldTasks(db); // sync does this too, but not every device syncs
   requestPersistentStorage();
   startSync().finally(refreshColoursOnce); // after the first sync, so it sees every device's tasks
   watchTasks();

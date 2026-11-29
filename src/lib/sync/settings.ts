@@ -1,6 +1,6 @@
 import { ulid } from 'ulid';
 import { DRIVE_AVAILABLE } from '../config';
-import { db } from '../db';
+import type { Database } from '../db';
 import type { AccessToken } from './google-auth';
 import type { WebDavAccount } from './webdav';
 
@@ -39,7 +39,7 @@ export function identity(s: Settings): string {
   return s.service === 'drive' ? `drive ${s.email}` : `webdav ${s.username} ${s.url}`;
 }
 
-export async function loadSettings(): Promise<Settings | null> {
+export async function loadSettings(db: Database): Promise<Settings | null> {
   const [drive, webdav] = await db.settings.bulkGet(['drive', 'webdav']);
   if (webdav) return { service: 'webdav', ...JSON.parse(webdav.value) };
   // A build without Drive (self-hosted) can't sync with it or show its Disconnect button, so
@@ -54,7 +54,7 @@ export async function loadSettings(): Promise<Settings | null> {
  * Saves the settings in place of any other service's, or none for a disconnect. Only in this
  * device's turn to sync (see oneAtATime), as its open tabs share the settings.
  */
-export async function saveSettings(settings: Settings | null) {
+export async function saveSettings(db: Database, settings: Settings | null) {
   await db.transaction('rw', db.settings, async () => {
     await db.settings.bulkDelete(['drive', 'webdav']);
     if (settings) await db.settings.put({ key: settings.service, value: JSON.stringify(settings) });
@@ -62,7 +62,7 @@ export async function saveSettings(settings: Settings | null) {
 }
 
 /** This install's id, made the first time it's needed. */
-export async function deviceId(): Promise<string> {
+export async function deviceId(db: Database): Promise<string> {
   const saved = await db.settings.get('device');
   if (saved) return saved.value;
   const id = ulid();
