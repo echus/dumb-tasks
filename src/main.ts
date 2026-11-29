@@ -7,7 +7,7 @@ import { db, isDatabaseNewer } from '$lib/db';
 import { handleShareTarget, requestPersistentStorage } from '$lib/startup';
 import { dropOldTasks } from '$lib/sync/data-file';
 import { startSync } from '$lib/sync/sync.svelte';
-import { addDemoTasks } from '$lib/tasks/demo-tasks';
+import { addDemoTasks, refreshDemoDeadlines } from '$lib/tasks/demo-tasks';
 import { showOutdated, showRetrying, showUnreadable, watchTasks } from '$lib/tasks/stored.svelte';
 import { refreshColoursOnce } from '$lib/tasks/recolour';
 import { watchInstall } from '$lib/ui/install.svelte';
@@ -55,7 +55,9 @@ async function start() {
     return false; // instead of Dexie's own close, which reopens on the next write
   });
 
-  addDemoTasks().finally(handleShareTarget); // so a task shared on a first visit doesn't stop the demo
+  addDemoTasks()
+    .then(() => refreshDemoDeadlines())
+    .finally(handleShareTarget); // so a task shared on a first visit doesn't stop the demo
   dropOldTasks(); // sync does this too, but not every device syncs
   requestPersistentStorage();
   startSync().finally(refreshColoursOnce); // after the first sync, so it sees every device's tasks

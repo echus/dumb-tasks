@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { exportData, importData, parseDataFile } from '$lib/sync/data-file';
 import { db } from '$lib/db';
 import { mergeTask } from '$lib/sync/merge';
-import { addDemoTasks, isDemoTask } from '$lib/tasks/demo-tasks';
+import { addDemoTasks, isDemoTask, refreshDemoDeadlines } from '$lib/tasks/demo-tasks';
 import { refreshColours } from '$lib/tasks/recolour';
 import {
   activeIn,
@@ -329,6 +329,31 @@ describe('demo tasks', () => {
     await editText(sync.id, 'Sync with Google Drive', later(2));
     await refreshColours(later(3));
     expect((await db.tasks.get(sync.id))!.icon).toBe('⌨️');
+  });
+
+  it('reads their deadlines from today again on each open, till the user changes them', async () => {
+    const days = (n: number) => new Date(t0.getTime() + n * 86_400_000);
+    const deadline = async (text: string) => (await db.tasks.toArray()).find((t) => t.text === text)?.deadline?.date;
+    await addDemoTasks(t0);
+    const before = await db.tasks.toArray();
+
+    await refreshDemoDeadlines(t0);
+    expect(await db.tasks.toArray()).toEqual(before); // nothing to change the same day
+
+    await refreshDemoDeadlines(days(10));
+    expect(await deadline('Add some tasks today')).toBe('2026-11-05');
+    expect(await deadline('Repot plants by end of next month')).toBe('2026-12-31');
+    const today = before.find((t) => t.text === 'Add some tasks today')!;
+    expect((await db.tasks.get(today.id))!.fieldUpdatedAt.deadline).toBe(today.fieldUpdatedAt.deadline);
+
+    // Removed, edited or done: left alone
+    const repot = before.find((t) => t.text.startsWith('Repot'))!;
+    await dismissDeadline(repot.id, days(11));
+    await editText(today.id, 'Add some tasks today please', days(11));
+    const edited = (await db.tasks.get(today.id))!.deadline;
+    await refreshDemoDeadlines(days(20));
+    expect((await db.tasks.get(repot.id))!.deadline).toBeNull();
+    expect((await db.tasks.get(today.id))!.deadline).toEqual(edited);
   });
 
   it('leaves their colours as refreshColours would pick them', async () => {
