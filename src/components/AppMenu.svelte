@@ -63,16 +63,19 @@
       </div>
       {#if !stopped}
         <div class="rows">
-          <button
-            class="item"
-            disabled={loading || !history.canRedo}
-            onclick={() => {
-              close();
-              redo();
-            }}
-          >
-            <span class="icon"><Icon svg={ui.redo} size={14} /></span>Redo
-          </button>
+          <!-- Only when there's something to redo, just after an undo: greyed out the rest of
+               the time, it was clutter. The keyboard's redo works either way -->
+          {#if !loading && history.canRedo}
+            <button
+              class="item"
+              onclick={() => {
+                close();
+                redo();
+              }}
+            >
+              <span class="icon"><Icon svg={ui.redo} size={14} /></span>Redo
+            </button>
+          {/if}
           <button
             class="item"
             disabled={loading}
@@ -119,10 +122,10 @@
   }
 
   /* Laid out like the task menu (TaskRow): a little padding round compact rows, the
-     switch (app.css) on top and a hairline between the parts (app.css). Only as wide as its
-     widest row: the install steps wrap to fit */
+     switch (app.css) on top and a hairline between the parts (app.css). A set width, so the
+     install steps wrap to a few even lines */
   .panel {
-    width: min-content;
+    width: 224px;
     padding: 4px;
   }
 
@@ -131,8 +134,9 @@
     padding-top: 4px;
   }
 
+  /* The switch's edges in line with the rows' icons */
   .theme-row {
-    padding: 6px;
+    padding: 6px 10px;
   }
 
   .item {

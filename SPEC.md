@@ -320,6 +320,7 @@ menu.
 
 - Undo - deleting or ticking off a task is one tap and does not ask first
 - Sync - its icon shows when sync runs and when it needs attention
+- Redo - in the app menu only while there is something to redo, just after an undo
 - One panel open at a time
 
 ## Done tasks

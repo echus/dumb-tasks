@@ -31,11 +31,11 @@ export function stepsFor(userAgent: string, touchPoints: number): InstallWay {
 
 type StepsWay = Exclude<InstallWay, 'prompt' | null>;
 
-/** What to do, for the ways without a prompt, in the sync menu. */
+/** What to do, for the ways without a prompt, under "Install app" in the app menu. */
 export const STEPS: Record<StepsWay, string> = {
-  ios: 'To install Dumb Tasks, open the Share menu and tap Add to Home Screen.',
-  'mac-safari': 'To install Dumb Tasks, choose File > Add to Dock.',
-  android: 'To install Dumb Tasks, open the browser menu and tap Add to Home screen.',
+  ios: 'Open the Share menu and tap Add to Home Screen.',
+  'mac-safari': 'Choose File > Add to Dock.',
+  android: 'Open the browser menu and tap Add to Home screen.',
 };
 
 /** Whether this copy of the app runs installed, not in a browser tab. */
