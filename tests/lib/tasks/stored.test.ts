@@ -1,10 +1,24 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '$lib/db';
-import { stored, watchTasks } from '$lib/tasks/stored.svelte';
+import { stored, watchTasks, type Page } from '$lib/tasks/stored.svelte';
 import { addTask } from '$lib/tasks/tasks';
 
 let stop = () => {};
+
+/** A page to show and hide, as the browser does when the user switches tabs or apps. */
+class FakePage extends EventTarget {
+  constructor(public hidden = false) {
+    super();
+  }
+  show(shows: boolean) {
+    this.hidden = !shows;
+    this.dispatchEvent(new Event('visibilitychange'));
+  }
+  asPage() {
+    return this as unknown as Page;
+  }
+}
 
 beforeEach(() => db.tasks.clear());
 afterEach(() => {
@@ -52,6 +66,38 @@ describe('watchTasks', () => {
     } finally {
       await db.open();
     }
+  });
+
+  it('does not read while the page is hidden, and catches up when it shows again', async () => {
+    await addTask('Water the basil');
+    const page = new FakePage();
+    stop = watchTasks(10_000, [0, 0], page.asPage());
+    await vi.waitFor(() => expect(stored.tasks).toHaveLength(1));
+
+    page.show(false);
+    const toArray = vi.spyOn(db.tasks, 'toArray');
+    await addTask('Call the plumber'); // as from another tab
+    await new Promise((r) => setTimeout(r, 50));
+    expect(toArray).not.toHaveBeenCalled();
+    expect(stored.tasks).toHaveLength(1);
+
+    page.show(true);
+    await vi.waitFor(() => expect(stored.tasks).toHaveLength(2));
+  });
+
+  it('waits for a page opened hidden to show before the first read, with no error meanwhile', async () => {
+    await addTask('Water the basil');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const toArray = vi.spyOn(db.tasks, 'toArray');
+    const page = new FakePage(true);
+    stop = watchTasks(10_000, [0, 0], page.asPage());
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(toArray).not.toHaveBeenCalled();
+    expect(stored.error).toBeNull();
+
+    vi.useRealTimers();
+    page.show(true);
+    await vi.waitFor(() => expect(stored.tasks).toHaveLength(1));
   });
 
   it('gives an error when the database never answers', async () => {

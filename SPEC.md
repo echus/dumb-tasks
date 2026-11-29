@@ -97,6 +97,7 @@ src/lib/startup.ts   persistent storage request
 - Persistent storage is requested on first run - Android can clear the data otherwise
 - The lists show "Loading tasks..." until the first read and "Trying again..." after a failed try
 - A database that fails to open or does not answer is opened again. If it still fails a message with a Reload button shows in place of the lists - empty lists would look like lost tasks
+- A hidden page does not read the tasks and reads them again when it shows - Chrome on Android can freeze a hidden page in the middle of a read and then every other tab waits for the database
 
 ### Task fields
 

@@ -45,24 +45,39 @@ export function showOutdated() {
   outdated = true;
 }
 
-/** Reads the tasks now and whenever they change, from any tab. Returns how to stop. */
-export function watchTasks(wait = ANSWER_TIME, pauses = PAUSES): () => void {
+/** What watchTasks needs of the page: whether it shows, and word when that changes. */
+export type Page = Pick<Document, 'hidden' | 'addEventListener' | 'removeEventListener'>;
+
+/**
+ * Reads the tasks now and whenever they change, from any tab. Returns how to stop.
+ *
+ * Only while the page shows. A hidden page that reads after another tab's write can be frozen
+ * by Chrome (on Android) before the read ends: its transaction then stays open and every other
+ * tab's reads and writes wait behind it. Back in view, it reads again.
+ */
+export function watchTasks(
+  wait = ANSWER_TIME,
+  pauses = PAUSES,
+  page: Page | undefined = globalThis.document,
+): () => void {
   tasks = undefined;
   error = null;
   let tries = 0;
   let reads: { unsubscribe(): void } | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let answered = false; // the first read is in
   let stopped = false;
+  let paused = false;
 
   const giveUp = (e: unknown) => {
     if (stopped) return;
     error = e;
   };
-  const timer = setTimeout(() => giveUp(new Error(`No answer from the database in ${wait / 1000} seconds.`)), wait);
 
   let failing = false; // a failed read reports twice: from the query and from liveQuery
   const failed = (e: unknown) => {
-    if (failing || stopped) return;
+    if (failing || stopped || paused) return;
     failing = true;
     reads?.unsubscribe();
     if (tries >= pauses.length) {
@@ -83,8 +98,13 @@ export function watchTasks(wait = ANSWER_TIME, pauses = PAUSES): () => void {
 
   function start() {
     failing = false;
+    // The first read gets `wait` to answer, counted while the page shows
+    if (!answered) {
+      timer ??= setTimeout(() => giveUp(new Error(`No answer from the database in ${wait / 1000} seconds.`)), wait);
+    }
     reads = liveQuery(read).subscribe({
       next(read) {
+        answered = true;
         clearTimeout(timer);
         tries = 0;
         tasks = read;
@@ -93,10 +113,30 @@ export function watchTasks(wait = ANSWER_TIME, pauses = PAUSES): () => void {
       error: failed,
     });
   }
-  start();
+  function pause() {
+    paused = true;
+    clearTimeout(retry);
+    reads?.unsubscribe();
+    if (!answered) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+  }
+
+  const onVisibility = () => {
+    if (page!.hidden) pause();
+    else if (paused) {
+      paused = false;
+      start();
+    }
+  };
+  page?.addEventListener('visibilitychange', onVisibility);
+  if (page?.hidden) paused = true;
+  else start();
 
   return () => {
     stopped = true;
+    page?.removeEventListener('visibilitychange', onVisibility);
     clearTimeout(timer);
     clearTimeout(retry);
     reads?.unsubscribe();
