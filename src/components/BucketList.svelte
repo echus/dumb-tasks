@@ -30,6 +30,9 @@
     const timer = setTimeout(() => (slow = true), LOADING_DELAY_MS);
     return () => clearTimeout(timer);
   });
+
+  // Just the add row: nothing under it to scroll past
+  const empty = $derived(!tasks.length && !done.length && !(loading && slow));
 </script>
 
 <section
@@ -39,43 +42,45 @@
 >
   <h2 id="heading-{bucket}"><BucketName {bucket} /></h2>
 
-  <div class="list">
+  <div class="list" class:empty>
     <!-- Scrolls on desktop, inside the list's edge (a border), so that stays put -->
     <div class="scroll">
       <!-- New tasks land at the top of a list, so the row to write one sits there -->
       <AddTask {bucket} autofocus={bucket === 'today'} disabled={loading} />
-      {#if loading && slow}
-        <p class="loading"><span class="spinner" aria-hidden="true"></span>{retrying ? 'Trying again...' : 'Loading tasks...'}</p>
-      {/if}
-      <ul>
-        {#each tasks as task, i (task.id)}
-          <TaskRow {task} first={i === 0} last={i === tasks.length - 1} />
-        {/each}
-      </ul>
-      {#if done.length}
-        <!-- The whole line opens and closes the done rows; "see history" sits on it, by the arrow -->
-        <div class="done-head">
-          <button
-            class="done-toggle"
-            aria-expanded={doneRows.open}
-            aria-controls="done-{bucket}"
-            onclick={toggleDoneRows}
-          >
-            {done.length} done today
-            <span class="caret" class:closed={!doneRows.open}><Icon svg={ui.caretDown} size={12} /></span>
-          </button>
-          <button class="see-history" aria-label="See done history" onclick={openDoneView}>see history</button>
-        </div>
-      {/if}
-      <!-- Always there while open, even empty, so the first task done glides in: a row only
-           glides when its own list adds it. Closed, a ticked task fades away instead. -->
-      {#if doneRows.open}
-        <ul id="done-{bucket}" aria-label={done.length ? `Done today in ${BUCKET_LABELS[bucket]}` : undefined}>
-          {#each done as task (task.id)}
-            <DoneRow {task} />
+      <div class="rows">
+        {#if loading && slow}
+          <p class="loading"><span class="spinner" aria-hidden="true"></span>{retrying ? 'Trying again...' : 'Loading tasks...'}</p>
+        {/if}
+        <ul>
+          {#each tasks as task, i (task.id)}
+            <TaskRow {task} first={i === 0} last={i === tasks.length - 1} />
           {/each}
         </ul>
-      {/if}
+        {#if done.length}
+          <!-- The whole line opens and closes the done rows; "see history" sits on it, by the arrow -->
+          <div class="done-head">
+            <button
+              class="done-toggle"
+              aria-expanded={doneRows.open}
+              aria-controls="done-{bucket}"
+              onclick={toggleDoneRows}
+            >
+              {done.length} done today
+              <span class="caret" class:closed={!doneRows.open}><Icon svg={ui.caretDown} size={12} /></span>
+            </button>
+            <button class="see-history" aria-label="See done history" onclick={openDoneView}>see history</button>
+          </div>
+        {/if}
+        <!-- Always there while open, even empty, so the first task done glides in: a row only
+             glides when its own list adds it. Closed, a ticked task fades away instead. -->
+        {#if doneRows.open}
+          <ul id="done-{bucket}" aria-label={done.length ? `Done today in ${BUCKET_LABELS[bucket]}` : undefined}>
+            {#each done as task (task.id)}
+              <DoneRow {task} />
+            {/each}
+          </ul>
+        {/if}
+      </div>
     </div>
   </div>
 </section>
@@ -110,6 +115,18 @@
   /* Below desktop width the buckets are tabs: only the selected one shows, and the tab
      already names it. */
   @media (max-width: 1099px) {
+    /* The add row sticks under the tabs while the page scrolls, and draws the list's top edge
+       and corners itself (see AddTask). So the rows under it clip, not the whole list, which
+       would cut that edge off. An empty list has nothing to scroll past. */
+    .list:not(.empty) {
+      overflow: visible;
+    }
+
+    .rows {
+      overflow: clip;
+      border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
+    }
+
     section.inactive {
       display: none;
     }

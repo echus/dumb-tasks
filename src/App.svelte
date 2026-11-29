@@ -67,10 +67,16 @@
     }
   });
 
-  // The phone tab bar sticks to the top, so each list's add row sticks just below it. Its
-  // height can have a fraction: rounded up, so the bar never covers the add row's top line.
+  // The phone tab bar sticks to the top, so each list's add row sticks just below it, with
+  // the list's top edge (drawn by the row, see AddTask) on the first whole screen pixel under
+  // the bar. A line between screen pixels comes out thicker and blurred.
   let barSize = $state<ResizeObserverSize[]>();
-  const barHeight = $derived(Math.ceil(barSize?.[0]?.blockSize ?? 0));
+  const stickyTop = $derived.by(() => {
+    const height = barSize?.[0]?.blockSize ?? 0;
+    if (!height) return 0; // no bar on desktop
+    const ratio = window.devicePixelRatio || 1;
+    return Math.ceil(height * ratio) / ratio + 1;
+  });
 </script>
 
 <header>
@@ -143,8 +149,7 @@
     </div>
   </div>
 
-  <!-- 1px below the bar, for the add row's top line (see AddTask). No bar on desktop. -->
-  <main style:--sticky-top="{barHeight ? barHeight + 1 : 0}px">
+  <main style:--sticky-top="{stickyTop}px">
     {#each BUCKETS as bucket (bucket)}
       <BucketList
         {bucket}

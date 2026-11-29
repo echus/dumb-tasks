@@ -66,19 +66,29 @@
     padding: 0 12px;
   }
 
-  /* The list's top edge, for while the row is stuck and the list's own edge has scrolled away
-     under the tabs: the edge's see-through colour on the list's white, so rows passing under
-     don't show through, with the page colour above it up to the tabs. In place it lies outside
-     the list's clip, so it doesn't show. */
-  form::before {
+  /* The list's top edge and corners, drawn again over the list's own: while the row is stuck
+     under the tabs, the list's edge has scrolled away, and this keeps the row looking as it
+     does in place. On the list's white, so rows passing under don't show through the edge's
+     see-through colour, with the page colour around the corners and up to the tabs. */
+  form::before,
+  form::after {
     content: '';
     position: absolute;
-    inset: -4px 0 auto;
-    height: 4px;
-    background:
-      linear-gradient(var(--glow-ring), var(--glow-ring)) bottom / 100% 1px no-repeat,
-      linear-gradient(var(--surface), var(--surface)) bottom / 100% 1px no-repeat,
-      var(--bg);
+    z-index: -1; /* over the row's own white, under its contents */
+  }
+
+  form::before {
+    inset: -4px -1px auto;
+    height: calc(var(--radius) + 4px);
+    background: var(--bg);
+  }
+
+  form::after {
+    inset: -1px -1px 0;
+    border: 1px solid var(--glow-ring);
+    border-bottom: none;
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: var(--surface);
   }
 
   /* An empty ring with a + where a task's emoji circle would be */
