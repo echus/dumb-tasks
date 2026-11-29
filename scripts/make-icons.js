@@ -2,8 +2,9 @@
 // - public/favicon.svg: the browser tab, in ink, light on a dark browser
 // - public/favicon.ico: the same at 16 and 32 pixels, a little heavier, for browsers without SVG
 // - public/icon-192.png and icon-512.png: home screens (iOS, and the manifest), ink on whitesmoke
-// - public/icon-maskable-512.png: Android, which crops to its own shape. Only the tick, on ink to
-//   the edges: a ring with a tick reads as a clock in Android's one-colour icon themes
+// - public/icon-maskable-512.png: Android, which crops to its own shape. Only the tick, in ink on
+//   whitesmoke to the edges, like the other home screen icons: the phone's crop stands in for
+//   the ring, and a ring inside it reads as a clock or a target
 //
 // node scripts/make-icons.js
 
@@ -54,8 +55,8 @@ const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
 `;
 
 const MASKABLE = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="${INK}"/>
-  <path d="${tick(30, 256, 262)}" fill="none" stroke="#ffffff" stroke-width="32"/>
+  <rect width="512" height="512" fill="${PAPER}"/>
+  <path d="${tick(30, 256, 262)}" fill="none" stroke="${INK}" stroke-width="32"/>
 </svg>`;
 
 const browser = await chromium.launch();
