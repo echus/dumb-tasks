@@ -101,6 +101,7 @@ describe('the WebDAV option', () => {
     expect(target.querySelector('form')).toBeNull();
 
     click('Disconnect');
+    click('Disconnect'); // yes
     await shows('Connect WebDAV');
     click('Connect WebDAV');
     expect([...target.querySelectorAll('input:not([type=file])')].map((i) => (i as HTMLInputElement).value)).toEqual([
@@ -194,6 +195,95 @@ describe('the Google Drive option', () => {
   });
 });
 
+describe('a disconnect', () => {
+  /** A connected menu, and a task the server does not have: it now fails every request. */
+  async function withUnsyncedTask(): Promise<Tab> {
+    const tab = await openMenu();
+    await tab.connectWebDav(dav.root, dav.username, dav.password);
+    await shows('Synced just now');
+    dav.failWith = 500;
+    const { addTask } = await import('$lib/tasks/tasks'); // this tab's
+    await addTask('buy milk');
+    await tab.syncNow();
+    return tab;
+  }
+
+  it('asks first, and Cancel leaves the account connected', async () => {
+    const tab = await openMenu();
+    await tab.connectWebDav(dav.root, dav.username, dav.password);
+    await shows('Synced just now');
+
+    click('Disconnect');
+    expect(text()).toContain(
+      'Disconnect me on cloud.example.com? Your tasks remain on this device but no longer sync.',
+    );
+    click('Cancel');
+    expect(hasButton('Sync now')).toBe(true);
+    expect(tab.sync.service).toBe('webdav');
+  });
+
+  it('syncs the last changes first, and says so', async () => {
+    const tab = await openMenu();
+    await tab.connectWebDav(dav.root, dav.username, dav.password);
+    await shows('Synced just now');
+
+    const { arrived, release } = dav.gate.hold();
+    click('Disconnect');
+    click('Disconnect');
+    await arrived;
+    expect(text()).toContain('Waiting to finish syncing latest task changes before disconnecting.');
+    expect(tab.sync.service).toBe('webdav');
+    release();
+    await shows('Connect WebDAV');
+    expect(tab.sync.service).toBeNull();
+  });
+
+  it('can be cancelled while it syncs', async () => {
+    const tab = await openMenu();
+    await tab.connectWebDav(dav.root, dav.username, dav.password);
+    await shows('Synced just now');
+
+    const { arrived, release } = dav.gate.hold();
+    click('Disconnect');
+    click('Disconnect');
+    await arrived;
+    click('Cancel');
+    release();
+    await tab.syncNow();
+    expect(tab.sync.service).toBe('webdav');
+    expect(hasButton('Sync now')).toBe(true);
+  });
+
+  it('goes ahead for the only account when a change did not sync: its tasks stay on the device', async () => {
+    const tab = await withUnsyncedTask();
+    click('Disconnect');
+    click('Disconnect');
+    await shows('Connect WebDAV');
+    expect(tab.sync.service).toBeNull();
+  });
+
+  it('is held back for one of several accounts until every change has synced, and says why', async () => {
+    const tab = await withUnsyncedTask();
+    const { accounts } = await import('$lib/accounts.svelte'); // this tab's
+    accounts.all.push({ id: 'other', label: 'someone@example.com', identity: 'drive someone@example.com' });
+    flushSync();
+
+    click('Disconnect');
+    expect(text()).toContain(
+      'Disconnect me on cloud.example.com? Its tasks will get removed from this device but remain in your account.',
+    );
+    click('Disconnect');
+    await shows('Cannot disconnect me on cloud.example.com yet. Some changes did not sync and disconnect would delete them.');
+    expect(text()).toContain('The WebDAV server sent error 500.');
+    expect(hasButton('Try again')).toBe(true);
+    expect(hasButton('Force disconnect and delete changes')).toBe(true); // for an account that can never sync again
+    expect(tab.sync.service).toBe('webdav');
+
+    click('Cancel');
+    expect(hasButton('Sync now')).toBe(true);
+  });
+});
+
 describe('the sync section', () => {
   it('has a pill for each way to keep tasks, and opens on Drive', async () => {
     google.clientId = 'client-id';
@@ -213,5 +303,44 @@ describe('the sync section', () => {
     await tab.connectWebDav(dav.root, dav.username, dav.password);
     await shows('Synced just now'); // the first sync done, so it does not run into the next test
     expect(chosen()).toBe('WebDAV');
+  });
+
+  it('says on the other service how to sync with it: an account of its own, or a disconnect first', async () => {
+    google.clientId = 'client-id';
+    const tab = await openMenu();
+    await tab.connectWebDav(dav.root, dav.username, dav.password);
+    await shows('Synced just now');
+    click('GDrive');
+    expect(text()).toContain(
+      'Add a Google account with its own task list. To sync the current list with Google Drive, disconnect WebDAV first.',
+    );
+    expect(hasButton('Add Google account')).toBe(true);
+
+    // One of several accounts: a disconnect takes its tasks off the device
+    const { accounts } = await import('$lib/accounts.svelte'); // this tab's
+    accounts.all.push({ id: 'other', label: 'someone@example.com', identity: 'drive someone@example.com' });
+    flushSync();
+    expect(text()).toContain('Add a Google account with its own task list.');
+    expect(text()).not.toContain('disconnect WebDAV first');
+  });
+
+  it('lists the accounts with every option, and has the row that adds one with the sync services only', async () => {
+    const tab = await openMenu();
+    await tab.connectWebDav(dav.root, dav.username, dav.password);
+    await shows('Synced just now');
+    const { accounts } = await import('$lib/accounts.svelte'); // this tab's
+    accounts.all[0].label = tab.sync.account; // as startAccounts keeps it
+    accounts.all.push({ id: 'other', label: 'someone@example.com', identity: 'drive someone@example.com' });
+    flushSync();
+    expect(text()).toContain('Connected accounts');
+    expect(target.querySelector('[aria-current]')?.textContent).toBe('me on cloud.example.com'); // the open one too
+    expect(hasButton('someone@example.com')).toBe(true);
+    expect(hasButton('Add WebDAV account')).toBe(true);
+
+    click('Manual');
+    expect(hasButton('Save backup')).toBe(true);
+    expect(text()).toContain('Connected accounts');
+    expect(hasButton('someone@example.com')).toBe(true);
+    expect(hasButton('Add WebDAV account')).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 import { generateKeyBetween } from 'fractional-indexing';
 import { DRIVE_AVAILABLE } from '../config';
-import { db } from '../db';
+import type { Database } from '../db';
 import type { Task } from '../types';
 import { derive } from './tasks';
 
@@ -40,9 +40,10 @@ export function unedited(t: Task): { icon: string; colour: string } | undefined 
 
 /**
  * Once per device, on a first visit (no tasks, sync not connected). Deadlines are read
- * from today, and again on every open (see refreshDemoDeadlines).
+ * from today, and again on every open (see refreshDemoDeadlines). Handed its database, as
+ * the app may show another by the time it runs (see accounts.svelte.ts).
  */
-export async function addDemoTasks(now = new Date()) {
+export async function addDemoTasks(db: Database, now = new Date()) {
   await db.transaction('rw', db.tasks, db.settings, async () => {
     if (await db.settings.get('demo')) return;
     await db.settings.put({ key: 'demo', value: '1' });
@@ -82,7 +83,7 @@ export async function addDemoTasks(now = new Date()) {
  * hasn't removed (that would stamp it with the time). Done or deleted demos are left as
  * they are. Keeps the demo's own timestamp, so any real change on another device wins.
  */
-export async function refreshDemoDeadlines(now = new Date()) {
+export async function refreshDemoDeadlines(db: Database, now = new Date()) {
   await db.transaction('rw', db.tasks, async () => {
     for (const task of await db.tasks.bulkGet([...DEMOS.keys()])) {
       if (!task || !isUneditedDemo(task) || task.completedAt || task.deletedAt) continue;

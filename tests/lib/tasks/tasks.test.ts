@@ -264,12 +264,12 @@ describe('mergeTask', () => {
 describe('export / import', () => {
   it('round-trips through JSON and merges into existing data', async () => {
     const id = (await addTask('buy milk', t0))!;
-    const backup = parseDataFile(JSON.stringify(await exportData(later(1))));
+    const backup = parseDataFile(JSON.stringify(await exportData(db, later(1))));
     expect(backup.schemaVersion).toBe(1);
 
     await moveTask(id, 'week', null, later(2));
 
-    const result = await importData(backup);
+    const result = await importData(db, backup);
     expect(result).toEqual({ added: 0, merged: 1 });
     // Local move is newer than the backup, so it survives the import.
     expect((await db.tasks.get(id))!.bucket).toBe('week');
@@ -283,7 +283,7 @@ describe('export / import', () => {
 
 describe('demo tasks', () => {
   it('adds them once on a first visit, with deadlines read from that day', async () => {
-    await addDemoTasks(t0);
+    await addDemoTasks(db, t0);
     expect(await texts('today')).toEqual([
       'Drag me to another list',
       'Sync me with WebDAV',
@@ -295,24 +295,24 @@ describe('demo tasks', () => {
     expect(tasks.find((t) => t.text === 'Add some tasks today')!.deadline?.date).toBe('2026-10-26');
 
     await db.tasks.clear();
-    await addDemoTasks(later(1));
+    await addDemoTasks(db, later(1));
     expect(await db.tasks.count()).toBe(0);
   });
 
   it('skips them when there are already tasks', async () => {
     await addTask('buy milk', t0);
-    await addDemoTasks(t0);
+    await addDemoTasks(db, t0);
     expect(await db.tasks.count()).toBe(1);
   });
 
   it('skips them when Drive is connected', async () => {
     await db.settings.put({ key: 'drive', value: '{}' });
-    await addDemoTasks(t0);
+    await addDemoTasks(db, t0);
     expect(await db.tasks.count()).toBe(0);
   });
 
   it("merges two devices' copies into one, and the user's changes win", async () => {
-    await addDemoTasks(t0);
+    await addDemoTasks(db, t0);
     const [a] = await db.tasks.toArray();
     await completeTask(a.id, later(5));
     const done = (await db.tasks.get(a.id))!;
@@ -321,7 +321,7 @@ describe('demo tasks', () => {
   });
 
   it('keeps their hand-picked icons and colours until the text is edited', async () => {
-    await addDemoTasks(t0);
+    await addDemoTasks(db, t0);
     const sync = (await db.tasks.toArray()).find((t) => t.text === 'Sync me with WebDAV')!;
     expect(sync.icon).toBe('🔄');
     await refreshColours(later(1));
@@ -334,13 +334,13 @@ describe('demo tasks', () => {
   it('reads their deadlines from today again on each open, till the user changes them', async () => {
     const days = (n: number) => new Date(t0.getTime() + n * 86_400_000);
     const deadline = async (text: string) => (await db.tasks.toArray()).find((t) => t.text === text)?.deadline?.date;
-    await addDemoTasks(t0);
+    await addDemoTasks(db, t0);
     const before = await db.tasks.toArray();
 
-    await refreshDemoDeadlines(t0);
+    await refreshDemoDeadlines(db, t0);
     expect(await db.tasks.toArray()).toEqual(before); // nothing to change the same day
 
-    await refreshDemoDeadlines(days(10));
+    await refreshDemoDeadlines(db, days(10));
     expect(await deadline('Add some tasks today')).toBe('2026-11-05');
     expect(await deadline('Repot plants by end of next month')).toBe('2026-12-31');
     const today = before.find((t) => t.text === 'Add some tasks today')!;
@@ -351,13 +351,13 @@ describe('demo tasks', () => {
     await dismissDeadline(repot.id, days(11));
     await editText(today.id, 'Add some tasks today please', days(11));
     const edited = (await db.tasks.get(today.id))!.deadline;
-    await refreshDemoDeadlines(days(20));
+    await refreshDemoDeadlines(db, days(20));
     expect((await db.tasks.get(repot.id))!.deadline).toBeNull();
     expect((await db.tasks.get(today.id))!.deadline).toEqual(edited);
   });
 
   it('leaves their colours as refreshColours would pick them', async () => {
-    await addDemoTasks(t0);
+    await addDemoTasks(db, t0);
     const before = await db.tasks.toArray();
     await refreshColours(later(1));
     expect(await db.tasks.toArray()).toEqual(before);

@@ -1,5 +1,5 @@
 import { generateKeyBetween } from 'fractional-indexing';
-import { db } from '../db';
+import type { Database } from '../db';
 import { BUCKETS, type DataFile, type Task } from '../types';
 import { mergeTask } from './merge';
 
@@ -28,7 +28,7 @@ export class NewerVersionError extends Error {
 export const KEEP_DAYS = 90;
 
 /** Everything that would sync, including completed tasks and tombstones. */
-export async function exportData(now = new Date()): Promise<DataFile> {
+export async function exportData(db: Database, now = new Date()): Promise<DataFile> {
   const [tasks, memory] = await Promise.all([db.tasks.toArray(), db.meta.get('memory')]);
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -108,7 +108,7 @@ function isTask(t: any): t is Task {
 }
 
 /** Removes tasks deleted or completed more than KEEP_DAYS ago. */
-export async function dropOldTasks(now = new Date()) {
+export async function dropOldTasks(db: Database, now = new Date()) {
   const cutoff = new Date(now.getTime() - KEEP_DAYS * 86_400_000).toISOString();
   const old = (at: string | null) => at !== null && at < cutoff;
   await db.tasks.filter((t) => old(t.deletedAt) || old(t.completedAt)).delete();
@@ -120,6 +120,7 @@ export async function dropOldTasks(now = new Date()) {
  * them.
  */
 export async function importData(
+  db: Database,
   data: DataFile,
   now = new Date(),
 ): Promise<{ added: number; merged: number }> {
@@ -141,7 +142,7 @@ export async function importData(
       if (JSON.stringify(result) !== JSON.stringify(local)) out.push(result);
     }
     await db.tasks.bulkPut(out);
-    await dropOldTasks(now);
+    await dropOldTasks(db, now);
 
     const memory = await db.meta.get('memory');
     if (!memory || data.memoryUpdatedAt > memory.updatedAt) {

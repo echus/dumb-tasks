@@ -10,6 +10,7 @@ A simple local-first task list.
 - PWA with a service worker - works offline and installs
 - All data in IndexedDB in the browser
 - Sync is optional - JSON files in the user's Google Drive or WebDAV server
+- One device can hold several sync accounts - each has its own database and its own sync
 - The sign-in Worker is the only server code
 - A backup is the same JSON format exported and imported by hand
 - A task is one line of text in one of four buckets: Today, Week, Month and Later
@@ -28,6 +29,7 @@ src/
   lib/                  everything that is not a component, imported as $lib
     types.ts            data model
     db.ts               IndexedDB tables and versions
+    accounts.svelte.ts  sync accounts on this device and the switch between them
     config.ts           build settings
     startup.ts          Android share target, app shortcuts and persistent storage
     tasks/              task operations, undo, deadlines, icons and colours
@@ -92,10 +94,16 @@ src/lib/startup.ts   persistent storage request
 
 ### Storage
 
+- One database for each sync account (see Accounts)
 - `tasks` table - syncs
 - `settings` table - does not sync. Holds device settings such as the sync account
 - Persistent storage is requested on first run - Android can clear the data otherwise
 - The lists show "Loading tasks..." until the first read and "Trying again..." after a failed try
+- The app draws once the first read is in and the fonts are loaded - a reload then shows the
+  page once as it will stay. The read gets 300 ms and the fonts 100 ms, so a first visit draws
+  in the system font and does not wait for the download
+- After a switch the tasks of the account before stay on screen for up to 300 ms until the next
+  account is read. They cannot be clicked meanwhile
 - A database that fails to open or does not answer is opened again. If it still fails a message with a Reload button shows in place of the lists - empty lists would look like lost tasks
 - A hidden page does not read the tasks and reads them again when it shows - Chrome on Android can freeze a hidden page in the middle of a read and then every other tab waits for the database
 
@@ -136,6 +144,8 @@ worker/index.ts                sign-in Worker
 - Undo - writes a new edit so it syncs like any other change
 - Backup restore - same merge and never deletes
 - First sync - drops demo tasks that no file has
+- While a first sync runs - the lists say "Loading tasks" and hide untouched demo tasks. Other
+  tasks and the add row stay
 - Unreadable file - skipped and the sync menu says so
 
 ### When sync runs
@@ -185,9 +195,128 @@ HttpOnly cookie         keeps the refresh token so people stay signed in
 ```
 
 - Tasks never go through the Worker
+- One cookie for each connection - every Google account on the device stays signed in. The
+  cookie name ends in a random id that is kept in the settings of the account
+- A connection made before a device could hold several accounts has no id and keeps the cookie
+  with the old name
+- A new connection always shows the Google account chooser (`select_account`)
 - Sign in again - only the same account is accepted and nothing is written before that check
 - Disconnect - forgets the cookie but does not revoke Google's access. Revoking signs out
   every device
+
+## Accounts
+
+```
+src/lib/accounts.svelte.ts                        accounts on this device, the open account and the switch
+src/lib/db.ts                                     database of the open account
+src/lib/sync/sync.svelte.ts                       createSync(db) - the sync of one database
+src/components/sync-menu/AccountSwitcher.svelte   account rows and the add row
+src/components/sync-menu/SyncSection.svelte       the questions and the form of a new WebDAV account
+```
+
+One device can hold several accounts to sync with - Google accounts and WebDAV servers. The
+use is a second account that is shared with another person. The app shows one account at a
+time and tasks do not move between accounts.
+
+### What an account is
+
+- One IndexedDB database with its own tasks, sync connection, device id and colour version
+- A device with no account has one database that is not connected
+- The first account connects that database and takes the tasks in it
+- A new device starts with the `dumb-tasks` database. An added account gets `dumb-tasks-<id>`
+  and starts with no tasks
+- The sync menu lists the accounts under "Connected accounts" once there is more than one
+- The sync menu closes when another account opens - after a switch, an added account or a
+  disconnect of one of several accounts
+- The add row shows only when the open account is connected. It adds an account of the
+  service whose option shows - Google sign-in opens from that click and WebDAV shows its form.
+  The Manual option has no add row
+- An account cannot be on the device twice
+- The accounts with their labels and the account that was open last are in localStorage - the
+  switcher draws without opening every database
+- Demo tasks go in the `dumb-tasks` database only
+
+### Code
+
+- Sync code gets its database as an argument - a sync that is still running after a switch
+  must not write into the next account
+- Task code and undo read the database of the open account from one place - only the open
+  account is edited
+- Only the open account syncs - a switch already syncs the account it opens
+
+### Switch
+
+A switch does not reload the page.
+
+```
+sync of the old account   pushes edits that wait and stops
+  |
+  v
+accounts.svelte.ts        waits for task writes under way and opens the new database
+  |
+  v
+undo history              cleared - its steps belong to the old account
+  |
+  v
+tasks/stored.svelte.ts    reads the tasks of the new database
+  |
+  v
+sync of the new account   starts
+```
+
+- Each tab keeps its own open account in sessionStorage - a reload stays on it
+- A new tab opens the account that was open last
+- Tabs take turns to sync for each account, not for the whole device
+- Account removed in another tab - this tab reloads into another account
+- Text shared from another Android app goes to the account that was open last
+- An account whose database cannot be read is not kept as the open account - a reload goes
+  back to the account before it
+
+### Disconnect
+
+| Accounts on the device | Result |
+| --- | --- |
+| One | Sync stops and the tasks stay on the device |
+| Several | The account goes from the device with its tasks and another account opens |
+
+- The tasks stay in the account in both cases
+- A Drive sign-in is forgotten
+
+The steps of a disconnect from the sync menu:
+
+```
+Disconnect            the menu asks first, with what happens to the tasks
+  |
+yes                   the app syncs and the menu says so. Cancel stops here
+  |
+sync done             one account: sync stops
+                      several accounts: the account goes from the device
+```
+
+- Several accounts and a change did not sync - the account stays and the menu says why. The
+  disconnect would delete that change. "Force disconnect and delete changes" shows only there, for
+  an account that can never sync again
+- One account and a change did not sync - the disconnect goes on because the tasks stay on the
+  device
+
+### Connect with tasks from another account
+
+The tasks of the only account stay on the device after a disconnect. The app asks before a
+connect takes them to a different account.
+
+- The settings table keeps the account the tasks synced with last (`last-account`)
+- Untouched demo tasks and deleted tasks do not count as tasks
+- A device that never synced is not asked - its tasks go to the account
+- The same account again is not asked
+
+| Choice | Result |
+| --- | --- |
+| Merge | The tasks on the device are added to the account |
+| Discard | The tasks are removed from the device and the tasks of the account show |
+| Cancel | Nothing changes. A Drive sign-in is forgotten again |
+
+Discard removes the rows and does not mark the tasks as deleted - a deleted task would sync
+and delete the same task in the account.
 
 ## Versioning
 
@@ -448,94 +577,6 @@ web app manifest has widgets only on Windows.
 - MCP connector so an AI client can read and sort the tasks
 - Play Store with a TWA wrapper
 
-### Lists
-
-```
-src/lib/lists.svelte.ts        the lists on this device, the open list and the switch
-src/lib/db.ts                  opens the database of a list
-src/lib/sync/sync.svelte.ts    createSync(db) in place of module state
-src/components/                list switcher and the merge question
-worker/index.ts                one cookie for each Drive connection
-```
-
-One device can hold several lists. Each list syncs with its own Google account or WebDAV
-server or does not sync.
-
-#### What a list is
-
-- One IndexedDB database with an optional sync connection
-- First list - the `dumb-tasks` database that installed apps already have
-- Other lists - `dumb-tasks-<id>`
-- A new list is made only by connecting Drive or WebDAV - a list that never synced would
-  need a name
-- Label - the account at connect time. After a disconnect it stays with "not syncing" beside
-  it
-- Disconnect keeps the list on the device. Delete is a separate action that asks first
-- Two lists cannot sync with the same destination - they would merge into one
-- Each list has its own tasks, sync connection, device id, colour version and last WebDAV
-  write time
-- The lists with their labels and the list that was open last are in localStorage - the
-  switcher draws without opening every database
-- Demo tasks go in the first list only
-
-#### Code
-
-- Sync code gets its database as an argument - a sync that is still running after a switch
-  must not write into the next list
-- Task code and undo read the database of the open list from one place - only the open list
-  is edited
-- Only the open list syncs - a switch already syncs the list it opens
-
-#### Switch
-
-A switch does not reload the page.
-
-```
-sync of the old list    pushes edits that wait and stops
-  |
-  v
-lists.svelte.ts         opens the new database once no task write is running
-  |
-  v
-undo history            cleared - its steps belong to the old list
-  |
-  v
-App.svelte              mounted again so its live query reads the new database
-  |
-  v
-sync of the new list    removes old tasks and syncs
-```
-
-- Each tab keeps its own open list in sessionStorage - a reload stays on it
-- A new tab opens the list that was open last
-- Tabs take turns to sync for each list, not for the whole device
-- List deleted in another tab - this tab reloads into the first list
-- Text shared from another Android app goes to the list that was open last
-
-#### Google sign-in
-
-- One cookie for each Drive connection. Its name has a random id that is kept in the
-  settings of the list
-- The page sends that id with each call to the Worker
-- The cookie with no id stays valid for a connection made before lists
-- A new token is still checked against the account of the list before anything is written
-- A new connection always shows the Google account chooser (`select_account`)
-
-#### Connect to a destination that has tasks
-
-The app asks only when the list has tasks and the destination already has device files.
-Untouched demo tasks and deleted tasks do not count. The destination the list synced with
-last does not count - the file of this device is still there.
-
-| Choice | Result |
-| --- | --- |
-| Merge | Both sets of tasks end up in the list and in the destination |
-| Keep separate | The destination opens as a new list and this list stays not syncing |
-| Cancel | Nothing changes. A Drive sign-in is forgotten again |
-
-A destination that another list on this device uses is refused with an offer to switch to
-that list.
-
 ### Non-goals
 
 - Groups, tags, priorities or more fields on a task
@@ -549,5 +590,3 @@ that list.
 - Let the user change the icon?
 - A setting for day and month order?
 - Remind people who do not sync to save a backup?
-- List switcher in the header or only in the sync menu?
-- Named lists that never sync?

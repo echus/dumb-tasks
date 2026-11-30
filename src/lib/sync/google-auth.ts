@@ -4,6 +4,9 @@ import { GOOGLE_CLIENT_ID } from '../config';
 // code; the Worker (worker/index.ts) swaps it for a refresh token, kept in a cookie this page
 // can't read. From then on the Worker hands out fresh hour-long access tokens on request, with
 // no popup, until the user disconnects or removes the app's access in their Google account.
+// `connection` names the cookie: each Drive connection has one, so every account on the device
+// can stay signed in. A connection from before several accounts has none, and the cookie's old
+// name.
 
 // Only the app's own hidden folder in Drive, never the rest of the user's files.
 const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
@@ -29,6 +32,7 @@ interface Gis {
         scope: string;
         ux_mode: 'popup';
         login_hint?: string;
+        select_account?: boolean;
         callback: (r: CodeResponse) => void;
         error_callback: (e: { type: string }) => void;
       }): { requestCode(): void };
@@ -66,9 +70,10 @@ export function loadGoogle(): Promise<Gis> {
 
 /**
  * Signs in with Google's popup, so call it from a click. With `loginHint` (an account that
- * already said yes) the popup closes on its own.
+ * already said yes) the popup closes on its own. Without, it asks which account: a browser
+ * signed in to one account would else go straight to it.
  */
-export async function signIn(loginHint?: string): Promise<AccessToken> {
+export async function signIn(connection: string | undefined, loginHint?: string): Promise<AccessToken> {
   const google = await loadGoogle();
   const code = await new Promise<string>((resolve, reject) => {
     const client = google.accounts.oauth2.initCodeClient({
@@ -76,6 +81,7 @@ export async function signIn(loginHint?: string): Promise<AccessToken> {
       scope: SCOPE,
       ux_mode: 'popup',
       login_hint: loginHint,
+      select_account: !loginHint,
       callback: (r) => {
         if (r.error) reject(new Error(r.error_description ?? r.error));
         // The consent screen lets people untick Drive access.
@@ -92,29 +98,33 @@ export async function signIn(loginHint?: string): Promise<AccessToken> {
     });
     client.requestCode();
   });
-  const token = await callWorker('/auth/exchange', { code });
+  const token = await callWorker('/auth/exchange', { code, connection });
   if (!token) throw new Error('Google did not accept the sign-in.');
   if (!token.remembered) console.warn('No refresh token from Google: this sign-in lasts an hour.');
   return token;
 }
 
 /** A fresh access token, no popup needed. Null when the user has to sign in again. */
-export function refreshToken(): Promise<AccessToken | null> {
-  return callWorker('/auth/token');
+export function refreshToken(connection: string | undefined): Promise<AccessToken | null> {
+  return callWorker('/auth/token', { connection });
 }
 
-/** Forgets the sign-in on this device. Other devices stay signed in. */
-export async function signOut(): Promise<void> {
-  await fetch('/auth/signout', { method: 'POST' });
+/** Forgets the connection's sign-in on this device. Other devices stay signed in. */
+export async function signOut(connection: string | undefined): Promise<void> {
+  await post('/auth/signout', { connection });
 }
 
-async function callWorker(path: string, body?: object): Promise<AccessToken | null> {
-  const unreachable = new Error('Cannot connect to Google. The app will try again.');
-  const res = await fetch(path, {
+function post(path: string, body: object): Promise<Response> {
+  return fetch(path, {
     method: 'POST',
-    headers: body && { 'Content-Type': 'application/json' },
-    body: body && JSON.stringify(body),
-  }).catch(() => {
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+async function callWorker(path: string, body: object): Promise<AccessToken | null> {
+  const unreachable = new Error('Cannot connect to Google. The app will try again.');
+  const res = await post(path, body).catch(() => {
     throw unreachable;
   });
   if (res.status === 400 || res.status === 401) return null;

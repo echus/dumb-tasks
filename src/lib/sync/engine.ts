@@ -1,4 +1,4 @@
-import { db } from '../db';
+import type { Database } from '../db';
 import { isUneditedDemo } from '../tasks/demo-tasks';
 import type { DataFile, Task } from '../types';
 import { exportData, importData, KEEP_DAYS, NewerVersionError, parseDataFile } from './data-file';
@@ -53,7 +53,7 @@ function stableStringify(value: unknown): string {
 }
 
 /** A short hash of what a data file holds, ignoring when it was written and task order. */
-async function contentKey(data: DataFile): Promise<string> {
+export async function contentKey(data: DataFile): Promise<string> {
   const tasks = [...data.tasks].sort((a, b) => a.id.localeCompare(b.id));
   const text = stableStringify({ tasks, memory: data.memory, memoryUpdatedAt: data.memoryUpdatedAt });
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -102,12 +102,13 @@ export interface Skipped {
 }
 
 /**
- * One full sync. `dropMissing` applies when reading every file (a null cursor), all of them
+ * One full sync of `db`. `dropMissing` applies when reading every file (a null cursor), all of them
  * could be read and at least one counts: the local tasks it matches that none of them has
  * are deleted outright, not tombstoned. `tidy` also clears out other devices' stale files,
  * alongside the pull rather than before it, and leaves them out of what it takes in.
  */
 export async function syncWith(
+  db: Database,
   backend: SyncBackend,
   state: SyncState,
   { dropMissing, tidy = false }: { dropMissing?: DropMissing; tidy?: boolean } = {},
@@ -129,7 +130,7 @@ export async function syncWith(
       else skipped.unreadable++;
     }
   }
-  if (data.length) await importData(combine(data.map((f) => f.data)));
+  if (data.length) await importData(db, combine(data.map((f) => f.data)));
   // Not past a newer version's file, so it's read again once this app has updated
   const cursor = skipped.newer ? state.cursor : pulled;
 
@@ -140,7 +141,7 @@ export async function syncWith(
     await db.tasks.filter((t) => dropMissing.matches(t) && !ids.has(t.id)).delete();
   }
 
-  const local = await exportData();
+  const local = await exportData(db);
   const key = await contentKey(local);
   if (key === pushedKey) return { cursor, pushedKey, pushed: false, skipped };
   await backend.push(JSON.stringify(local));

@@ -20,9 +20,10 @@
 
   const open = $derived(shared.open === 'sync');
 
-  // Google's script has to be loaded before the click that opens its popup.
+  // Google's script has to be loaded before the click that opens its popup: a connect, or
+  // a Google account added beside the open one
   $effect(() => {
-    if (open && sync.driveAvailable && sync.service !== 'webdav') loadGoogle().catch(() => {});
+    if (open && sync.driveAvailable) loadGoogle().catch(() => {});
   });
 
   function toggle() {
@@ -138,10 +139,15 @@
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 30%, transparent);
   }
 
-  /* The buttons centred at the bottom */
+  /* The buttons across the bottom: the raised ones share the width, and a way out (.quiet)
+     keeps its own beside them. Centred when it is alone */
   .panel :global(.actions) {
     justify-content: center;
     margin-top: 4px;
+  }
+
+  .panel :global(.actions > .action:not(.quiet)) {
+    flex: 1;
   }
 
   .panel :global(.nowrap) {

@@ -1,16 +1,21 @@
 <script lang="ts">
   import Status from './Status.svelte';
   import SyncNowButton from './SyncNowButton.svelte';
-  import { connectWebDav, disconnect, reconnectWebDav, sync } from '$lib/sync/sync.svelte';
+  import { accounts, addWebDavAccount } from '$lib/accounts.svelte';
+  import { connectWebDav, reconnectWebDav, sync } from '$lib/sync/sync.svelte';
+  import { menu } from '$lib/ui/state.svelte';
 
   // The WebDAV option of the sync section
 
   interface Props {
-    showError: boolean; // sync's error is about WebDAV
-    ontry: () => void; // a connect starts, whose error should show here
+    adding?: boolean; // the form alone, for a new account beside the open one
+    showError?: boolean; // sync's error is about WebDAV
+    ontry?: () => void; // a connect starts, whose error should show here
+    ondisconnect?: () => void;
+    oncancel?: () => void; // the way out of adding
   }
 
-  let { showError, ontry }: Props = $props();
+  let { adding = false, showError = false, ontry, ondisconnect, oncancel }: Props = $props();
 
   const HELP = 'https://github.com/echus/dumb-tasks#set-up-webdav-sync';
 
@@ -18,18 +23,41 @@
   let formOpen = $state(false);
   let fields = $state({ url: '', username: '', password: '' });
   let checking = $state(false); // trying the address and sign-in before saving them
+  let addError = $state(''); // why the new account wasn't added
+  const error = $derived(adding ? addError : showError ? sync.error : '');
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
-    ontry();
     checking = true;
-    if (sync.service === 'webdav' && sync.needsSignIn) await reconnectWebDav(fields.password);
-    else await connectWebDav(fields.url, fields.username, fields.password);
-    checking = false;
-    if (!sync.error) {
-      fields = { url: '', username: '', password: '' };
-      formOpen = false;
+    try {
+      if (adding) {
+        // Added: the new account opens, and this form and the menu go with the account that
+        // was open
+        addError = '';
+        try {
+          await addWebDavAccount(fields.url, fields.username, fields.password);
+          menu.open = null;
+        } catch (e) {
+          addError = (e as Error).message;
+        }
+        return;
+      }
+      ontry?.();
+      if (sync.service === 'webdav' && sync.needsSignIn) await reconnectWebDav(fields.password);
+      else await connectWebDav(fields.url, fields.username, fields.password);
+      if (!sync.error) {
+        fields = { url: '', username: '', password: '' };
+        formOpen = false;
+      }
+    } finally {
+      checking = false;
     }
+  }
+
+  function cancel() {
+    if (adding) return oncancel?.();
+    formOpen = false;
+    sync.error = '';
   }
 
   // Connected: the form is done with, even before the first sync ends. Otherwise a quick
@@ -41,7 +69,7 @@
   });
 </script>
 
-{#if sync.service === 'webdav'}
+{#if !adding && sync.service === 'webdav'}
   <Status />
   {#if sync.needsSignIn}
     <form onsubmit={submit}>
@@ -51,18 +79,23 @@
       </label>
       <div class="actions">
         <button class="action" type="submit" disabled={checking}>Sign in again</button>
-        <button class="action quiet" type="button" onclick={disconnect}>Disconnect</button>
+        <button class="action quiet" type="button" onclick={() => ondisconnect?.()}>Disconnect</button>
       </div>
     </form>
   {:else}
     <div class="actions">
       <SyncNowButton />
-      <button class="action quiet" onclick={disconnect}>Disconnect</button>
+      <button class="action quiet" onclick={() => ondisconnect?.()}>Disconnect</button>
     </div>
   {/if}
-{:else if sync.service === 'drive'}
-  <p>Disconnect Google Drive to sync with WebDAV.</p>
-{:else if formOpen}
+{:else if !adding && sync.service === 'drive'}
+  <!-- The add row below adds one (AccountSwitcher). A disconnect of one of several accounts
+       takes its tasks off the device, so then it is no way to sync them elsewhere -->
+  <p>
+    Add a WebDAV account with its own task list.
+    {#if accounts.all.length === 1}To sync the current list with WebDAV, disconnect Google Drive first.{/if}
+  </p>
+{:else if adding || formOpen}
   <form onsubmit={submit}>
     <label>
       Folder address
@@ -82,14 +115,7 @@
     </p>
     <div class="actions">
       <button class="action" type="submit" disabled={checking}>{checking ? 'Connecting…' : 'Connect'}</button>
-      <button
-        class="action quiet"
-        type="button"
-        onclick={() => {
-          formOpen = false;
-          sync.error = '';
-        }}>Cancel</button
-      >
+      <button class="action quiet" type="button" onclick={cancel}>Cancel</button>
     </div>
   </form>
 {:else}
@@ -98,6 +124,6 @@
     <button class="action" onclick={() => (formOpen = true)}>Connect WebDAV</button>
   </div>
 {/if}
-{#if showError}
-  <p class="error">{sync.error}</p>
+{#if error}
+  <p class="error">{error}</p>
 {/if}

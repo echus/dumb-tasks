@@ -33,6 +33,31 @@ test('keeps a task through a reload, and moves it to the done rows once done', a
   await expect(undo).toBeHidden();
 });
 
+test('draws the tasks and the fonts with the page after a reload, not after it', async ({ page }) => {
+  await page.goto('/');
+  const newTask = page.getByLabel('New task in Today');
+  await newTask.fill('Water the basil');
+  await newTask.press('Enter');
+  const task = page.getByRole('button', { name: 'Edit Water the basil' });
+  await expect(task).toBeVisible();
+
+  // What the app says the first time it has anything on the page
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      const app = document.getElementById('app');
+      if (!app?.childElementCount) return;
+      observer.disconnect();
+      const fonts = ['400 1em Inter', '500 1em "Inter Display"'].every((font) => document.fonts.check(font));
+      (window as unknown as { firstDraw: object }).firstDraw = { text: app.textContent, fonts };
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.reload();
+  await expect(task).toBeVisible();
+  const firstDraw = await page.evaluate(() => (window as unknown as { firstDraw: { text: string; fonts: boolean } }).firstDraw);
+  expect(firstDraw.text).toContain('Water the basil');
+  expect(firstDraw.fonts).toBe(true); // in its own fonts, not the system's until they load
+});
+
 test('undoes from the header and redoes from the app menu', async ({ page }) => {
   await page.goto('/');
   const newTask = page.getByLabel('New task in Today');

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { db } from '$lib/db';
   import { exportData, importData, parseDataFile } from '$lib/sync/data-file';
   import { localChanged } from '$lib/sync/local-changes';
 
@@ -9,7 +10,7 @@
   let message = $state('');
 
   async function download() {
-    const data = await exportData();
+    const data = await exportData(db);
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
@@ -23,7 +24,7 @@
     if (fileInput) fileInput.value = '';
     if (!file) return;
     try {
-      const { added } = await importData(parseDataFile(await file.text()));
+      const { added } = await importData(db, parseDataFile(await file.text()));
       message = `Restored. ${added} new task${added === 1 ? '' : 's'}.`;
       localChanged();
     } catch (e) {

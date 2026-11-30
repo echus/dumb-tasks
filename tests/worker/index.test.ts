@@ -169,6 +169,59 @@ describe('/auth/signout', () => {
   });
 });
 
+describe('a connection', () => {
+  const ID = '01jdy3n8w2k5q7r9t0v4x6z8ab';
+  const OTHER = '01jdy3n8w2k5q7r9t0v4x6z8cd';
+  const call = (path: string, connection: string, more: Record<string, string> = {}) =>
+    auth(path, { ...more, body: JSON.stringify({ connection, code: 'code' }) });
+
+  it('has a cookie of its own', async () => {
+    googleReplies = tokens('refresh');
+    const res = await send(call('exchange', ID));
+    expect(res.headers.get('Set-Cookie')).toBe(
+      `__Host-drive_session_${ID}=refresh; Path=/; Max-Age=34560000; HttpOnly; SameSite=Strict; Secure`,
+    );
+  });
+
+  it('gets its token with its own cookie, among those of other connections', async () => {
+    const cookie = `__Host-drive_session=old; __Host-drive_session_${OTHER}=theirs; __Host-drive_session_${ID}=mine`;
+    const res = await send(call('token', ID, { cookie }));
+    expect(res.status).toBe(200);
+    expect(sentToGoogle[0].get('refresh_token')).toBe('mine');
+    expect(res.headers.get('Set-Cookie')).toContain(`__Host-drive_session_${ID}=mine;`);
+  });
+
+  it('is signed out without a cookie of its own, whatever others there are', async () => {
+    const cookie = `__Host-drive_session=old; __Host-drive_session_${OTHER}=theirs`;
+    expect((await send(call('token', ID, { cookie }))).status).toBe(401);
+    expect(sentToGoogle).toEqual([]);
+  });
+
+  it('signs out alone', async () => {
+    const res = await send(call('signout', ID));
+    expect(res.headers.getSetCookie()).toEqual([
+      `__Host-drive_session_${ID}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict; Secure`,
+    ]);
+  });
+
+  it('is turned down when its id could not be one the app made', async () => {
+    for (const id of ['', 'a', `${ID}; Domain=example.com`, ID.toUpperCase()]) {
+      expect((await send(call('token', id))).status).toBe(400);
+    }
+    const notText = auth('token', { body: JSON.stringify({ connection: 1 }) });
+    expect((await send(notText)).status).toBe(400);
+    expect(sentToGoogle).toEqual([]);
+  });
+
+  it('from before lists keeps the cookie with the bare name', async () => {
+    const cookie = `__Host-drive_session=old; __Host-drive_session_${ID}=mine`;
+    await send(auth('token', { cookie })); // as a page on an older version asks
+    googleReplies = tokens();
+    await send(auth('token', { cookie, body: '{}' }));
+    expect(sentToGoogle.map((sent) => sent.get('refresh_token'))).toEqual(['old', 'old']);
+  });
+});
+
 describe('the cookie', () => {
   it('is Secure only over https, as Safari drops Secure cookies from http://localhost', async () => {
     googleReplies = tokens('refresh');

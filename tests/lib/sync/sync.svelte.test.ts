@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // @vitest-environment-options {"url": "https://dumbtasks.app/"}
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { SCHEMA_VERSION } from '$lib/sync/data-file';
 import { FakeDav } from '../../helpers/fake-dav';
@@ -111,6 +112,119 @@ describe('a local edit', () => {
   });
 });
 
+describe('the first sync with an account', () => {
+  /** Connects, and holds the server's replies once it has let the check before the connect through. */
+  async function connectUpToFirstSync(tab: Tab) {
+    const check = dav.gate.hold();
+    const connecting = tab.connectWebDav(dav.root, dav.username, dav.password);
+    await check.arrived;
+    check.release();
+    const first = dav.gate.hold();
+    await first.arrived;
+    return { connecting, release: first.release };
+  }
+
+  it('shows as the first one until the tasks of the account are here, and later syncs do not', async () => {
+    const tab = await openTab();
+    const { connecting, release } = await connectUpToFirstSync(tab);
+    expect(tab.sync).toMatchObject({ service: 'webdav', syncing: true, firstSync: true });
+    release();
+    await connecting;
+    expect(tab.sync).toMatchObject({ syncing: false, firstSync: false, error: '' });
+
+    const later = dav.gate.hold();
+    const syncing = tab.syncNow();
+    await later.arrived;
+    expect(tab.sync).toMatchObject({ syncing: true, firstSync: false });
+    later.release();
+    await syncing;
+  });
+
+  it('does not show as the first one again in a new try after it failed', async () => {
+    const tab = await openTab();
+    const { connecting, release } = await connectUpToFirstSync(tab);
+    dav.failWith = 500;
+    release();
+    await connecting;
+    expect(tab.sync.error).not.toBe('');
+    expect(tab.sync).toMatchObject({ syncing: false, firstSync: false, lastSyncedAt: null });
+
+    dav.failWith = null;
+    const again = dav.gate.hold();
+    const syncing = tab.syncNow();
+    await again.arrived;
+    expect(tab.sync).toMatchObject({ syncing: true, firstSync: false });
+    again.release();
+    await syncing;
+    expect(tab.sync.error).toBe('');
+    expect(tab.sync.lastSyncedAt).not.toBeNull();
+  });
+});
+
+describe('a sync of another database', () => {
+  const SECOND = 'dumb-tasks-second';
+  const onOther = (text: string) => [...other.files.values()].some((f) => f.content.includes(text));
+
+  let second: ReturnType<Tab['createSync']>;
+
+  // Stopped, or its listeners would sync with the next test's servers
+  afterEach(async () => {
+    await second.stop();
+    await Dexie.delete(SECOND);
+  });
+
+  /** A tab that syncs its tasks with `dav`, and a second database that syncs with `other`. */
+  async function twoSyncs() {
+    const tab = await connectedTab();
+    const { createDatabase, db: shown } = await import('$lib/db');
+    const { addTask } = await import('$lib/tasks/tasks');
+    await addTask('buy milk');
+    await tab.syncNow();
+    // The same task, as a phone would have put it on the other server
+    const [file] = [...dav.files.values()];
+    other.add('device-phone.json', file.content.replace('buy milk', 'water plants'));
+
+    const db = createDatabase(SECOND);
+    second = tab.createSync(db);
+    await second.start();
+    await second.connectWebDav(other.root, other.username, other.password);
+    expect(second.state.error).toBe('');
+    return { tab, shown, db, addTask };
+  }
+
+  const texts = async (db: { tasks: { toArray(): Promise<{ text: string }[]> } }) =>
+    (await db.tasks.toArray()).map((t) => t.text);
+
+  it('reads and writes that database, not the one the app shows', async () => {
+    const { tab, shown, db, addTask } = await twoSyncs();
+    expect(await texts(db)).toEqual(['water plants']);
+    expect(await texts(shown)).toEqual(['buy milk']);
+
+    await addTask('feed cat');
+    await Promise.all([tab.syncNow(), second.syncNow()]);
+    expect(onOther('feed cat')).toBe(false);
+    expect(await texts(db)).toEqual(['water plants']);
+  });
+
+  it('pushes the edits that wait when it stops, and then syncs no more', async () => {
+    const { db } = await twoSyncs();
+    const { localChanged } = await import('$lib/sync/local-changes');
+    const [task] = await db.tasks.toArray();
+    await db.tasks.put({ ...task, id: `${task.id}2`, text: 'call plumber' });
+    localChanged();
+    expect(second.state.changesWaiting).toBe(true);
+
+    await second.stop();
+    expect(onOther('call plumber')).toBe(true);
+
+    other.calls = [];
+    localChanged(true);
+    window.dispatchEvent(new Event('online'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(other.calls).toEqual([]);
+  });
+});
+
 describe('a build without Google Drive', () => {
   it('ignores Drive settings saved by a build with it, until a WebDAV connect replaces them', async () => {
     expect(google.clientId).toBeUndefined();
@@ -165,6 +279,19 @@ describe('another tab disconnecting', () => {
     await b.disconnect();
     await a.syncNow();
     expect(a.sync).toMatchObject({ service: null, needsUpdate: false, error: '' });
+  });
+});
+
+describe('a disconnect while a sync waits for its turn', () => {
+  it('is not undone by that sync', async () => {
+    await connectedTab();
+    const tab = await openTab(); // loads the connection, and its first sync is done
+    const waiting = tab.syncNow(); // takes in the saved settings when its turn comes
+    await tab.disconnect();
+    await waiting;
+    expect(tab.sync.service).toBeNull();
+    const reloaded = await openTab();
+    expect(reloaded.sync.service).toBeNull();
   });
 });
 
@@ -240,7 +367,7 @@ describe('Google Drive', () => {
 
   it("won't sync with a new token for another account, and signs that one out", async () => {
     const tab = await driveTab();
-    google.account = 'someone@example.com'; // as if another sign-in took the Worker's place
+    google.takeOver('someone@example.com');
     anHourLater();
     drive.calls = [];
     await tab.syncNow();
@@ -251,7 +378,7 @@ describe('Google Drive', () => {
 
   it('says it is another account even when reading with its token fails', async () => {
     const tab = await driveTab();
-    google.account = 'someone@example.com';
+    google.takeOver('someone@example.com');
     anHourLater();
     const fetchDrive = drive.fetch;
     drive.fetch = async (input, init) =>
@@ -287,6 +414,42 @@ describe('Google Drive', () => {
       error: 'This is other@example.com, not me@example.com. To use a different account, disconnect first.',
     });
     expect(google.signOuts).toBe(1);
+  });
+
+  it('keeps a sign-in of its own with the Worker, and forgets only that one on a disconnect', async () => {
+    const tab = await driveTab();
+    const [connection] = google.sessions.keys();
+    expect(connection).toMatch(/^[0-9a-z]{26}$/);
+    google.sessions.set(undefined, 'old@example.com'); // another connection's, from before several accounts
+
+    await tab.disconnect();
+    expect([...google.sessions.keys()]).toEqual([undefined]);
+    await tab.connectDrive();
+    expect(google.sessions.has(connection)).toBe(false); // a new one each time
+    expect(google.sessions.size).toBe(2);
+  });
+
+  it('goes on with the one sign-in from before several accounts', async () => {
+    vi.resetModules();
+    const { db } = await import('$lib/db');
+    const token = { value: 'gone', expiresAt: 0 };
+    await db.settings.put({ key: 'drive', value: JSON.stringify({ email: 'me@example.com', token }) });
+    google.workerSignedIn = true;
+    google.sessions.set(undefined, 'me@example.com');
+
+    const tab = await openTab();
+    expect(tab.sync).toMatchObject({ service: 'drive', needsSignIn: false, error: '' });
+    await tab.disconnect();
+    expect(google.sessions.size).toBe(0);
+  });
+
+  it('forgets the sign-in when the connect fails after it', async () => {
+    const tab = await openTab();
+    drive.failWith = 500;
+    await tab.connectDrive();
+    expect(tab.sync).toMatchObject({ service: null });
+    expect(tab.sync.error).not.toBe('');
+    expect(google.sessions.size).toBe(0);
   });
 
   it('opens the full sign-in on the next click when the quick one fails', async () => {
