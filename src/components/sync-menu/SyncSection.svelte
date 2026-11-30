@@ -10,8 +10,8 @@
 
   // One section for the ways to keep tasks safe: a pill for each, as only one sync service
   // can be on at a time. It opens on the connected service, else on Drive where there is
-  // Drive (most people will want it). Below them the accounts, once there are several, with
-  // a row to add one (AccountSwitcher).
+  // Drive (most people will want it). Below them the other accounts on the device and a row to
+  // add one (AccountSwitcher).
 
   type Option = 'drive' | 'webdav' | 'manual';
 

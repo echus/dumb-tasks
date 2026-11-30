@@ -3,9 +3,9 @@
   import { accounts, addDriveAccount, switchTo } from '$lib/accounts.svelte';
   import * as ui from '$lib/ui/icons';
 
-  // The accounts on this device, under the sync section, once there is more than one: a click
-  // opens an account, with no reload. Last, a row that adds one: Google's sign-in opens
-  // straight from the click, and a WebDAV server needs its form first.
+  // Under the sync section: the other accounts on this device, where a click opens one with
+  // no reload (the open one is named in the section above), and a row that adds an account.
+  // Google's sign-in opens straight from that click, and a WebDAV server needs its form first.
 
   interface Props {
     add: 'drive' | 'webdav' | null; // the service the add row adds. Null: no add row
@@ -13,6 +13,8 @@
   }
 
   let { add, onwebdav }: Props = $props();
+
+  const others = $derived(accounts.all.filter((a) => a.id !== accounts.open));
 
   let adding = $state(false); // Google's popup is open
   let error = $state(''); // why the account wasn't added
@@ -37,33 +39,27 @@
   });
 </script>
 
-{#if accounts.all.length > 1 || add}
+{#if others.length}
   <section>
-    <ul aria-label="Accounts">
-      {#if accounts.all.length > 1}
-        {#each accounts.all as account (account.id)}
-          <li>
-            <button
-              class="row"
-              aria-current={account.id === accounts.open ? 'true' : undefined}
-              onclick={() => switchTo(account.id)}
-            >
-              <span class="mark">{#if account.id === accounts.open}<Icon svg={ui.check} size={12} />{/if}</span>
-              <!-- No label: a tab on an older version disconnected it -->
-              <span class="name">{account.label || 'Not connected'}</span>
-            </button>
-          </li>
-        {/each}
-      {/if}
-      {#if add}
+    <ul aria-label="Other accounts">
+      {#each others as account (account.id)}
         <li>
-          <button class="row" disabled={adding} onclick={addAccount}>
-            <span class="mark"><Icon svg={ui.plus} size={12} /></span>
-            <span class="name">{add === 'drive' ? 'Add Google account' : 'Add WebDAV account'}</span>
+          <button class="row" onclick={() => switchTo(account.id)}>
+            <!-- No label: a tab on an older version disconnected it -->
+            <span class="name">{account.label || 'Not connected'}</span>
           </button>
         </li>
-      {/if}
+      {/each}
     </ul>
+  </section>
+{/if}
+<!-- A section of its own, so the panel draws a line above it (app.css) -->
+{#if add}
+  <section>
+    <button class="row" disabled={adding} onclick={addAccount}>
+      <span class="mark"><Icon svg={ui.plus} size={12} /></span>
+      <span class="name">{add === 'drive' ? 'Add Google account' : 'Add WebDAV account'}</span>
+    </button>
     {#if error}
       <p class="error">{error}</p>
     {/if}
@@ -83,8 +79,7 @@
     list-style: none;
   }
 
-  /* A row to click, as wide as the panel, with a mark in front: the open account's tick, or
-     the plus of the row that adds one */
+  /* A row to click, as wide as the panel. The one that adds an account has a plus in front */
   .row {
     display: flex;
     align-items: baseline;
@@ -104,11 +99,6 @@
   .row:hover:not(:disabled) {
     background: var(--fill-quiet);
     color: var(--text);
-  }
-
-  .row[aria-current] {
-    color: var(--text);
-    font-weight: 500;
   }
 
   .row:disabled {
