@@ -141,7 +141,7 @@
          Only here, after the question and a sync that failed, so not by a slip -->
     <div class="actions">
       <button class="action quiet" disabled={answering} onclick={() => answer(leaveWithout)}
-        >Disconnect and delete changes</button
+        >Force disconnect and delete changes</button
       >
     </div>
   {:else if adding}

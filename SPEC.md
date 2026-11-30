@@ -294,7 +294,7 @@ sync done             one account: sync stops
 ```
 
 - Several accounts and a change did not sync - the account stays and the menu says why. The
-  disconnect would delete that change. "Disconnect and delete changes" shows only there, for
+  disconnect would delete that change. "Force disconnect and delete changes" shows only there, for
   an account that can never sync again
 - One account and a change did not sync - the disconnect goes on because the tasks stay on the
   device

@@ -151,7 +151,7 @@ test('holds back a disconnect while a change has not synced, and can go ahead wi
   await expect(page.getByText(`Cannot disconnect ${account(nextcloud)} yet.`)).toBeVisible();
   await expect(task(page, 'Water the plants')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Disconnect and delete changes' }).click();
+  await page.getByRole('button', { name: 'Force disconnect and delete changes' }).click();
   await expect(menu).toBeHidden();
   await expect(task(page, 'Water the plants')).toHaveCount(0);
   await openMenu(page);

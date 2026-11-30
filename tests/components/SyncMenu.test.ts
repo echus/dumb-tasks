@@ -276,7 +276,7 @@ describe('a disconnect', () => {
     await shows('Cannot disconnect me on cloud.example.com yet. Some changes did not sync and disconnect would delete them.');
     expect(text()).toContain('The WebDAV server sent error 500.');
     expect(hasButton('Try again')).toBe(true);
-    expect(hasButton('Disconnect and delete changes')).toBe(true); // for an account that can never sync again
+    expect(hasButton('Force disconnect and delete changes')).toBe(true); // for an account that can never sync again
     expect(tab.sync.service).toBe('webdav');
 
     click('Cancel');
