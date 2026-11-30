@@ -33,6 +33,30 @@ test('keeps a task through a reload, and moves it to the done rows once done', a
   await expect(undo).toBeHidden();
 });
 
+test('draws the tasks with the page after a reload, not after it', async ({ page }) => {
+  await page.goto('/');
+  const newTask = page.getByLabel('New task in Today');
+  await newTask.fill('Water the basil');
+  await newTask.press('Enter');
+  const task = page.getByRole('button', { name: 'Edit Water the basil' });
+  await expect(task).toBeVisible();
+
+  // What the app says the first time it has anything on the page
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      const app = document.getElementById('app');
+      if (!app?.childElementCount) return;
+      observer.disconnect();
+      (window as unknown as { firstDraw: string }).firstDraw = app.textContent ?? '';
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.reload();
+  await expect(task).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { firstDraw: string }).firstDraw)).toContain(
+    'Water the basil',
+  );
+});
+
 test('undoes from the header and redoes from the app menu', async ({ page }) => {
   await page.goto('/');
   const newTask = page.getByLabel('New task in Today');

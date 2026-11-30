@@ -13,6 +13,13 @@ let error = $state.raw<unknown>(null);
 let outdated = $state(false);
 let retrying = $state(false);
 
+let nowSettled = () => {};
+/**
+ * Settles once the app has something to show in place of "Loading tasks", for the first time
+ * since the page loaded: the tasks, or why there are none.
+ */
+export const settled = new Promise<void>((resolve) => (nowSettled = resolve));
+
 export const stored = {
   /** Undefined until the first read. */
   get tasks() {
@@ -35,6 +42,7 @@ export const stored = {
 /** For a database that didn't open at all. */
 export function showUnreadable(e: unknown) {
   error = e;
+  nowSettled();
 }
 
 export function showRetrying() {
@@ -43,6 +51,7 @@ export function showRetrying() {
 
 export function showOutdated() {
   outdated = true;
+  nowSettled();
 }
 
 /** Back to loading, for another database's tasks. */
@@ -81,6 +90,7 @@ export function watchTasks(
   const giveUp = (e: unknown) => {
     if (stopped) return;
     error = e;
+    nowSettled();
   };
 
   let failing = false; // a failed read reports twice: from the query and from liveQuery
@@ -117,6 +127,7 @@ export function watchTasks(
         tries = 0;
         tasks = read;
         error = null;
+        nowSettled();
       },
       error: failed,
     });
