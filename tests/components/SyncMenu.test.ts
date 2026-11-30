@@ -234,19 +234,23 @@ describe('the sync section', () => {
     expect(text()).not.toContain('disconnect WebDAV first');
   });
 
-  it('shows the accounts and the row that adds one with the sync services, not with Manual', async () => {
+  it('lists the accounts with every option, and has the row that adds one with the sync services only', async () => {
     const tab = await openMenu();
     await tab.connectWebDav(dav.root, dav.username, dav.password);
     await shows('Synced just now');
     const { accounts } = await import('$lib/accounts.svelte'); // this tab's
+    accounts.all[0].label = tab.sync.account; // as startAccounts keeps it
     accounts.all.push({ id: 'other', label: 'someone@example.com', identity: 'drive someone@example.com' });
     flushSync();
+    expect(text()).toContain('Connected accounts');
+    expect(hasButton('me on cloud.example.com')).toBe(true); // the open one too
     expect(hasButton('someone@example.com')).toBe(true);
     expect(hasButton('Add WebDAV account')).toBe(true);
 
     click('Manual');
     expect(hasButton('Save backup')).toBe(true);
-    expect(hasButton('someone@example.com')).toBe(false);
+    expect(text()).toContain('Connected accounts');
+    expect(hasButton('someone@example.com')).toBe(true);
     expect(hasButton('Add WebDAV account')).toBe(false);
   });
 });

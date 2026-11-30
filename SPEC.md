@@ -220,10 +220,10 @@ time and tasks do not move between accounts.
 - The first account connects that database and takes the tasks in it
 - A new device starts with the `dumb-tasks` database. An added account gets `dumb-tasks-<id>`
   and starts with no tasks
-- The sync menu lists the accounts that are not open - the sync section names the open one
-- The Manual option shows no accounts and no add row
+- The sync menu lists the accounts under "Connected accounts" once there is more than one
 - The add row shows only when the open account is connected. It adds an account of the
-  service whose option shows - Google sign-in opens from that click and WebDAV shows its form
+  service whose option shows - Google sign-in opens from that click and WebDAV shows its form.
+  The Manual option has no add row
 - An account cannot be on the device twice
 - The accounts with their labels and the account that was open last are in localStorage - the
   switcher draws without opening every database

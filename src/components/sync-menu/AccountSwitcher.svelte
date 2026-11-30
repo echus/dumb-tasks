@@ -3,9 +3,9 @@
   import { accounts, addDriveAccount, switchTo } from '$lib/accounts.svelte';
   import * as ui from '$lib/ui/icons';
 
-  // Under the sync section: the other accounts on this device, where a click opens one with
-  // no reload (the open one is named in the section above), and a row that adds an account.
-  // Google's sign-in opens straight from that click, and a WebDAV server needs its form first.
+  // Under the sync section. The accounts on this device, once there is more than one: a click
+  // opens an account, with no reload. Then a row that adds an account: Google's sign-in opens
+  // straight from that click, and a WebDAV server needs its form first.
 
   interface Props {
     add: 'drive' | 'webdav' | null; // the service the add row adds. Null: no add row
@@ -13,8 +13,6 @@
   }
 
   let { add, onwebdav }: Props = $props();
-
-  const others = $derived(accounts.all.filter((a) => a.id !== accounts.open));
 
   let adding = $state(false); // Google's popup is open
   let error = $state(''); // why the account wasn't added
@@ -39,12 +37,18 @@
   });
 </script>
 
-{#if others.length}
+{#if accounts.all.length > 1}
   <section>
-    <ul aria-label="Other accounts">
-      {#each others as account (account.id)}
+    <h3 id="accounts-title">Connected accounts</h3>
+    <ul aria-labelledby="accounts-title">
+      {#each accounts.all as account (account.id)}
         <li>
-          <button class="row" onclick={() => switchTo(account.id)}>
+          <button
+            class="row"
+            aria-current={account.id === accounts.open ? 'true' : undefined}
+            onclick={() => switchTo(account.id)}
+          >
+            <span class="mark">{#if account.id === accounts.open}<Icon svg={ui.check} size={12} />{/if}</span>
             <!-- No label: a tab on an older version disconnected it -->
             <span class="name">{account.label || 'Not connected'}</span>
           </button>
@@ -79,7 +83,17 @@
     list-style: none;
   }
 
-  /* A row to click, as wide as the panel. The one that adds an account has a plus in front */
+  /* Small and grey, over the rows' marks */
+  h3 {
+    margin: 0;
+    padding: 6px 8px 4px;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  /* A row to click, as wide as the panel, with a mark in front: the open account's tick, or
+     the plus of the row that adds one */
   .row {
     display: flex;
     align-items: baseline;
@@ -99,6 +113,11 @@
   .row:hover:not(:disabled) {
     background: var(--fill-quiet);
     color: var(--text);
+  }
+
+  .row[aria-current] {
+    color: var(--text);
+    font-weight: 500;
   }
 
   .row:disabled {

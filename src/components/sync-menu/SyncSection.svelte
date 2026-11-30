@@ -10,8 +10,8 @@
 
   // One section for the ways to keep tasks safe: a pill for each, as only one sync service
   // can be on at a time. It opens on the connected service, else on Drive where there is
-  // Drive (most people will want it). Below the two sync services, the other accounts on the device
-  // and a row to add one (AccountSwitcher).
+  // Drive (most people will want it). Below them the accounts, once there are several, and with a
+  // sync service a row to add one (AccountSwitcher).
 
   type Option = 'drive' | 'webdav' | 'manual';
 
@@ -60,11 +60,8 @@
 
   const leave = (lose = false) => answer(async () => (unsynced = !(await disconnectAccount(lose))));
 
-  // The accounts belong to the sync services: a backup file is of the open account alone
-  const accountsShow = $derived(shown !== 'manual');
-
-  // The add row adds an account of the service whose option shows, once the open account is
-  // connected: before that, connecting is the next step
+  // The add row adds an account of the service whose option shows, so there is none with
+  // Manual. Only once the open account is connected: before that, connecting is the next step
   const add = $derived(!sync.ready || !sync.service || unsynced || adding || shown === 'manual' ? null : shown);
 </script>
 
@@ -113,9 +110,7 @@
     </div>
   {/if}
 </section>
-{#if accountsShow}
-  <AccountSwitcher {add} onwebdav={() => (adding = true)} />
-{/if}
+<AccountSwitcher {add} onwebdav={() => (adding = true)} />
 
 <style>
   /* The switch (app.css), with room below before the chosen service's part */
