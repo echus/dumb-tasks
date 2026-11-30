@@ -233,4 +233,20 @@ describe('the sync section', () => {
     expect(text()).toContain('An added Google account has its own task list.');
     expect(text()).not.toContain('disconnect WebDAV first');
   });
+
+  it('shows the accounts and the row that adds one with the sync services, not with Manual', async () => {
+    const tab = await openMenu();
+    await tab.connectWebDav(dav.root, dav.username, dav.password);
+    await shows('Synced just now');
+    const { accounts } = await import('$lib/accounts.svelte'); // this tab's
+    accounts.all.push({ id: 'other', label: 'someone@example.com', identity: 'drive someone@example.com' });
+    flushSync();
+    expect(hasButton('someone@example.com')).toBe(true);
+    expect(hasButton('Add WebDAV account')).toBe(true);
+
+    click('Manual');
+    expect(hasButton('Save backup')).toBe(true);
+    expect(hasButton('someone@example.com')).toBe(false);
+    expect(hasButton('Add WebDAV account')).toBe(false);
+  });
 });
