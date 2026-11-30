@@ -45,7 +45,7 @@ tests/                  same layout as src/
   browser/              Playwright tests of the production build
   helpers/              fake servers, fake Google sign-in, test devices
 scripts/                one-off tools (preview image, app icons, icon colour clashes)
-docs/                   README images
+docs/                   README images and the logo for Google's sign-in screen
 Dockerfile, docker-compose.yml, docker/   self-hosted image (WebDAV only)
 wrangler.jsonc          Cloudflare deploy
 vite.config.ts          build, PWA and test projects

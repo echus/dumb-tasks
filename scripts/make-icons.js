@@ -7,6 +7,9 @@
 //   the ring, and a ring inside it reads as a clock or a target
 // - public/shortcut-<bucket>.png: the app shortcuts (long-press the app icon), each list's
 //   icon from its tab, in ink on whitesmoke to the edges, since Android crops these too
+// - docs/google-logo.png: the app logo on Google's sign-in screen (Google Auth Platform >
+//   Branding), like the home screen icons at the 120 pixels Google asks for. Small round corners
+//   so the tile looks neat on Google's dark screen too. Not served
 //
 // node scripts/make-icons.js
 
@@ -32,13 +35,13 @@ function tick(scale, x, y) {
 }
 
 /** The outline logo in a size × size box: the ring `fill` of the box across, strokes `weight`/16 of it. */
-function logo({ size, fill, weight, colour, background }) {
+function logo({ size, fill, weight, colour, background, corner = 0 }) {
   // The ring's outer edge is `fill` of the box: its radius plus half the stroke, which grows with it
   const scale = (size * fill) / 2 / (RING.r + weight / 2);
   const stroke = weight * scale;
   const c = size / 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-  ${background ? `<rect width="${size}" height="${size}" fill="${background}"/>` : ''}
+  ${background ? `<rect width="${size}" height="${size}" rx="${corner}" fill="${background}"/>` : ''}
   <circle cx="${c}" cy="${c}" r="${RING.r * scale}" fill="none" stroke="${colour}" stroke-width="${stroke}"/>
   <path d="${tick(scale, c, c)}" fill="none" stroke="${colour}" stroke-width="${stroke}"/>
 </svg>`;
@@ -122,9 +125,11 @@ const small = await Promise.all(
   })),
 );
 await writeFile('public/favicon.ico', ico(small));
+const homeScreen = (size, corner) => png(logo({ size, fill: 0.66, weight: 1.5, colour: INK, background: PAPER, corner }), size);
 for (const size of [192, 512]) {
-  await writeFile(`public/icon-${size}.png`, await png(logo({ size, fill: 0.66, weight: 1.5, colour: INK, background: PAPER }), size));
+  await writeFile(`public/icon-${size}.png`, await homeScreen(size));
 }
+await writeFile('docs/google-logo.png', await homeScreen(120, 16));
 await writeFile('public/icon-maskable-512.png', await png(MASKABLE, 512));
 for (const [bucket, svg] of Object.entries(BUCKET_ICONS)) {
   await writeFile(`public/shortcut-${bucket}.png`, await png(shortcut(svg), 192));
