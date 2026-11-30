@@ -82,7 +82,8 @@
     </div>
   {/if}
 {:else if !adding && sync.service === 'drive'}
-  <p>Disconnect Google Drive to sync with WebDAV.</p>
+  <!-- The add row below adds one (AccountSwitcher) -->
+  <p>These tasks sync with Google Drive. Add a WebDAV account to keep other tasks on your server.</p>
 {:else if adding || formOpen}
   <form onsubmit={submit}>
     <label>

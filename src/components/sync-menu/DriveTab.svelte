@@ -25,7 +25,8 @@
     <button class="action quiet" onclick={() => ondisconnect()}>Disconnect</button>
   </div>
 {:else if sync.service === 'webdav'}
-  <p>Disconnect WebDAV to sync with Google Drive.</p>
+  <!-- The add row below adds one (AccountSwitcher) -->
+  <p>These tasks sync with WebDAV. Add a Google account to keep other tasks in Google Drive.</p>
 {:else}
   <p>Sync your tasks with Google Drive to see them across all your devices.</p>
   <div class="actions">
