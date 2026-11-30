@@ -99,8 +99,9 @@ src/lib/startup.ts   persistent storage request
 - `settings` table - does not sync. Holds device settings such as the sync account
 - Persistent storage is requested on first run - Android can clear the data otherwise
 - The lists show "Loading tasks..." until the first read and "Trying again..." after a failed try
-- The app draws once the first read is in and the fonts are loaded or after 300 ms - a reload
-  then shows the page once as it will stay
+- The app draws once the first read is in and the fonts are loaded - a reload then shows the
+  page once as it will stay. The read gets 300 ms and the fonts 100 ms, so a first visit draws
+  in the system font and does not wait for the download
 - After a switch the tasks of the account before stay on screen for up to 300 ms until the next
   account is read. They cannot be clicked meanwhile
 - A database that fails to open or does not answer is opened again. If it still fails a message with a Reload button shows in place of the lists - empty lists would look like lost tasks

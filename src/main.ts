@@ -21,12 +21,15 @@ startAccounts();
 // then drawn once, as it will stay, and not first with empty lists or in the system's font.
 // On a reload the browser keeps the page from before on screen until then. Not held back for
 // long: with a database slow to open or to answer, the app shows with "Loading tasks" in its
-// lists, and a font that is late swaps in.
+// lists. The fonts get less: kept by the browser they are there in a few ms, and on a first
+// visit, where they have to come over the network, the app shows in the system's font and
+// they swap in.
 const SHOW_ANYWAY_AFTER = 300;
+const FONT_WAIT = 100;
+const after = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 // What the first screen is set in (app.css): the text, deadlines and the titles
 const FONTS = ['400 1em Inter', '600 1em Inter', '500 1em "Inter Display"'];
-const fonts = Promise.all(FONTS.map((font) => document.fonts.load(font))).catch(() => {});
-Promise.race([
-  Promise.all([settled, fonts]),
-  new Promise((resolve) => setTimeout(resolve, SHOW_ANYWAY_AFTER)),
-]).then(() => mount(App, { target: document.getElementById('app')! }));
+const fonts = Promise.race([Promise.all(FONTS.map((font) => document.fonts.load(font))).catch(() => {}), after(FONT_WAIT)]);
+Promise.race([Promise.all([settled, fonts]), after(SHOW_ANYWAY_AFTER)]).then(() =>
+  mount(App, { target: document.getElementById('app')! }),
+);
