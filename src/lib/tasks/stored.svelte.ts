@@ -7,11 +7,23 @@ import type { Task } from '../types';
 // empty lists would look as if the tasks were gone.
 
 const PAUSES = [300, 1_000]; // before each new try at a read that failed
+// How long the tasks of the account switched away from stay on screen while the next one's
+// are read. Past that the lists go back to loading
+const STALE_TIME = 300;
 
 let tasks = $state.raw<Task[] | undefined>(undefined);
 let error = $state.raw<unknown>(null);
 let outdated = $state(false);
 let retrying = $state(false);
+let stale = $state(false);
+let staleTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** The tasks are the database's own again, or there are none to show. */
+function fresh(read: Task[] | undefined) {
+  clearTimeout(staleTimer);
+  stale = false;
+  tasks = read;
+}
 
 let nowSettled = () => {};
 /**
@@ -37,10 +49,18 @@ export const stored = {
   get retrying() {
     return retrying;
   },
+  /**
+   * The tasks are those of the account switched away from, still on screen while the next
+   * one's are read: to look at, not to act on.
+   */
+  get stale() {
+    return stale;
+  },
 };
 
 /** For a database that didn't open at all. */
 export function showUnreadable(e: unknown) {
+  fresh(undefined);
   error = e;
   nowSettled();
 }
@@ -50,13 +70,20 @@ export function showRetrying() {
 }
 
 export function showOutdated() {
+  fresh(undefined);
   outdated = true;
   nowSettled();
 }
 
-/** Back to loading, for another database's tasks. */
+/**
+ * For another database's tasks. The tasks here stay on screen, marked stale, until that
+ * database is read: a switch then goes from one account's tasks to the next one's, and not
+ * through empty lists. Not for long: a database slow to answer gets the lists back to loading.
+ */
 export function forgetTasks() {
-  tasks = undefined;
+  clearTimeout(staleTimer);
+  stale = tasks !== undefined;
+  if (stale) staleTimer = setTimeout(() => fresh(undefined), STALE_TIME);
   error = null;
   outdated = false;
   retrying = false;
@@ -77,7 +104,7 @@ export function watchTasks(
   pauses = PAUSES,
   page: Page | undefined = globalThis.document,
 ): () => void {
-  tasks = undefined;
+  if (!stale) tasks = undefined;
   error = null;
   let tries = 0;
   let reads: { unsubscribe(): void } | undefined;
@@ -89,6 +116,7 @@ export function watchTasks(
 
   const giveUp = (e: unknown) => {
     if (stopped) return;
+    fresh(undefined);
     error = e;
     nowSettled();
   };
@@ -125,7 +153,7 @@ export function watchTasks(
         answered = true;
         clearTimeout(timer);
         tries = 0;
-        tasks = read;
+        fresh(read);
         error = null;
         nowSettled();
       },

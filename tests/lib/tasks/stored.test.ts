@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '$lib/db';
-import { stored, watchTasks, type Page } from '$lib/tasks/stored.svelte';
+import { forgetTasks, stored, watchTasks, type Page } from '$lib/tasks/stored.svelte';
 import { addTask } from '$lib/tasks/tasks';
 
 let stop = () => {};
@@ -25,6 +25,41 @@ afterEach(() => {
   stop();
   vi.restoreAllMocks();
   vi.useRealTimers();
+});
+
+describe('forgetTasks, for a switch to another database', () => {
+  const texts = () => stored.tasks?.map((t) => t.text);
+
+  it('keeps the tasks on screen, marked stale, until the next database is read', async () => {
+    await addTask('Water the basil');
+    stop = watchTasks();
+    await vi.waitFor(() => expect(texts()).toEqual(['Water the basil']));
+
+    stop();
+    forgetTasks();
+    expect(stored.stale).toBe(true);
+    expect(texts()).toEqual(['Water the basil']);
+
+    // The next database, with tasks of its own
+    await db.tasks.clear();
+    await addTask('Call the plumber');
+    stop = watchTasks();
+    expect(texts()).toEqual(['Water the basil']);
+    await vi.waitFor(() => expect(texts()).toEqual(['Call the plumber']));
+    expect(stored.stale).toBe(false);
+  });
+
+  it('goes back to loading when the next database is slow to answer', async () => {
+    await addTask('Water the basil');
+    stop = watchTasks();
+    await vi.waitFor(() => expect(texts()).toEqual(['Water the basil']));
+
+    stop();
+    forgetTasks();
+    expect(stored.stale).toBe(true);
+    await vi.waitFor(() => expect(stored.tasks).toBeUndefined());
+    expect(stored.stale).toBe(false);
+  });
 });
 
 describe('watchTasks', () => {

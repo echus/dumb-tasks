@@ -19,8 +19,10 @@
   import { clock, drag } from '$lib/ui/state.svelte';
   import { closeDoneView, doneView } from '$lib/ui/done-view.svelte';
 
-  // Undefined until the first read (see main.ts): the lists say "Loading tasks" till then
+  // Undefined until the first read: the lists say "Loading tasks" till then
   const tasks = $derived(stored.tasks);
+  // Nothing to act on yet: no tasks, or those of the account switched away from (stored.stale)
+  const waiting = $derived(tasks === undefined || stored.stale);
   // The database can't be used: only the header shows, over a message
   const stopped = $derived(Boolean(stored.error) || stored.outdated);
 
@@ -104,12 +106,12 @@
   <div class="header-actions">
     {#if !stopped}
       <!-- Not to be used until the tasks are here -->
-      <span class="needs-tasks" inert={tasks === undefined}>
+      <span class="needs-tasks" inert={waiting}>
         <UndoButton />
         <SyncMenu />
       </span>
     {/if}
-    <AppMenu {stopped} loading={tasks === undefined} />
+    <AppMenu {stopped} loading={waiting} />
   </div>
 </header>
 
@@ -119,7 +121,7 @@
   <!-- Not empty lists, which would look as if the tasks were gone -->
   <Unreadable error={stored.error} />
 {:else if doneView.open}
-  <DoneDays tasks={tasks ?? []} />
+  <div class="done-days" inert={stored.stale}><DoneDays tasks={tasks ?? []} /></div>
 {:else}
   {#if showIntro}
     <!-- It comes once the tasks are read, which can be late: it opens up and fades in, moving
@@ -153,7 +155,7 @@
     </div>
   </div>
 
-  <main style:--sticky-top="{stickyTop}px">
+  <main style:--sticky-top="{stickyTop}px" inert={stored.stale}>
     {#each BUCKETS as bucket (bucket)}
       <BucketList
         {bucket}
@@ -201,8 +203,10 @@
     gap: 4px;
   }
 
-  /* Its buttons sit in the row like the theme toggle beside them */
-  .needs-tasks {
+  /* Its buttons sit in the row like the theme toggle beside them. The done history fills the
+     page as it does unwrapped */
+  .needs-tasks,
+  .done-days {
     display: contents;
   }
 

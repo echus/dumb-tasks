@@ -47,9 +47,20 @@ test('keeps two accounts apart, each with its own server', async ({ browser }) =
 
   // Back to the first, with no reload: its own task, and its own server
   await openMenu(page);
+  await page.evaluate(() => {
+    const lists = document.querySelector('main')!;
+    const seen = window as unknown as { emptied: boolean };
+    seen.emptied = false;
+    new MutationObserver(() => (seen.emptied ||= !lists.querySelector('li'))).observe(lists, {
+      childList: true,
+      subtree: true,
+    });
+  });
   await row(apache).click();
   await expect(menu).toBeHidden();
   await expect(task(page, 'Call the plumber')).toBeVisible();
+  // Straight from one account's tasks to the other's, not through empty lists
+  expect(await page.evaluate(() => (window as unknown as { emptied: boolean }).emptied)).toBe(false);
   await expect(task(page, 'Water the plants')).toHaveCount(0);
   await openMenu(page);
   await expect(open).toHaveText(account(apache));
