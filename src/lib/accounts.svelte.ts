@@ -274,7 +274,8 @@ export function disconnectAccount(lose = false): Promise<boolean> {
       await disconnect();
       return true;
     }
-    if (!(await flush()) && !lose) return false;
+    // No last sync when told to lose them: it has just failed, and would be waited for again
+    if (!lose && !(await flush())) return false;
     await show(next.id);
     await closed;
     const name = databaseName(id);

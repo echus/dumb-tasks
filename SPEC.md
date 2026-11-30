@@ -281,8 +281,23 @@ sync of the new account   starts
 
 - The tasks stay in the account in both cases
 - A Drive sign-in is forgotten
-- Several accounts - the app syncs first. It asks before the disconnect when the account still
-  lacks a change made on the device, because that change is deleted
+
+The steps of a disconnect from the sync menu:
+
+```
+Disconnect            the menu asks first, with what happens to the tasks
+  |
+yes                   the app syncs and the menu says so. Cancel stops here
+  |
+sync done             one account: sync stops
+                      several accounts: the account goes from the device
+```
+
+- Several accounts and a change did not sync - the account stays and the menu says why. The
+  disconnect would delete that change. "Disconnect and delete changes" shows only there, for
+  an account that can never sync again
+- One account and a change did not sync - the disconnect goes on because the tasks stay on the
+  device
 
 ### Connect with tasks from another account
 

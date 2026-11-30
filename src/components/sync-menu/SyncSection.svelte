@@ -5,7 +5,7 @@
   import ManualTab from './ManualTab.svelte';
   import WebDavTab from './WebDavTab.svelte';
   import { accounts, disconnectAccount, discardTasks } from '$lib/accounts.svelte';
-  import { cancel, merge, sync } from '$lib/sync/sync.svelte';
+  import { cancel, flush, merge, sync } from '$lib/sync/sync.svelte';
   import * as ui from '$lib/ui/icons';
   import { menu } from '$lib/ui/state.svelte';
 
@@ -40,7 +40,7 @@
     void accounts.open;
     adding = false;
     picked = null;
-    unsynced = false;
+    stay();
   });
 
   let answering = $state(false); // an answer to a question is being carried out
@@ -55,21 +55,42 @@
     }
   }
 
-  // A disconnect that removes the account waits for an answer: the account does not have
-  // every change made here
-  let unsynced = $state(false);
+  // A disconnect, step by step. 'ask': it waits for a yes, so a slip of the finger does not
+  // disconnect. 'sync': the last changes go to the account first. 'held': they did not get
+  // there, and the account's tasks would go from this device with them, so it stays
+  let leaving = $state<'ask' | 'sync' | 'held' | null>(null);
+  let tries = 0; // a try at it that is no longer the last one stops where it is
+  const several = $derived(accounts.all.length > 1);
 
-  const leave = (lose = false) =>
-    answer(async () => {
-      const several = accounts.all.length > 1;
-      unsynced = !(await disconnectAccount(lose));
-      // One of several went from the device: another is open, and its tasks are what to look at
-      if (several && !unsynced) menu.open = null;
-    });
+  /** Drops the disconnect, wherever it had got to. */
+  function stay() {
+    tries++;
+    leaving = null;
+  }
+
+  async function leave() {
+    const mine = ++tries;
+    const removes = several;
+    leaving = 'sync';
+    const synced = await flush();
+    if (mine !== tries) return; // cancelled, or another account opened
+    // The only account's tasks stay on this device, so a change it lacks is not lost
+    if (!synced && removes) return void (leaving = 'held');
+    const gone = await disconnectAccount();
+    // One of several went from the device: another is open, and its tasks are what to look at
+    if (removes && gone) menu.open = null;
+    if (mine === tries) leaving = gone ? null : 'held'; // else the other account's section shows
+  }
+
+  /** From 'held', by choice: the account goes from the device without the changes it lacks. */
+  async function leaveWithout() {
+    tries++;
+    if (await disconnectAccount(true)) menu.open = null;
+  }
 
   // The add row adds an account of the service whose option shows, so there is none with
   // Manual. Only once the open account is connected: before that, connecting is the next step
-  const add = $derived(!sync.ready || !sync.service || unsynced || adding || shown === 'manual' ? null : shown);
+  const add = $derived(!sync.ready || !sync.service || leaving || adding || shown === 'manual' ? null : shown);
 </script>
 
 <section>
@@ -83,13 +104,45 @@
       <button class="action" disabled={answering} onclick={() => answer(discardTasks)}>Discard</button>
       <button class="action quiet" disabled={answering} onclick={cancel}>Cancel</button>
     </div>
-  {:else if unsynced}
+  {:else if leaving === 'ask'}
     <p>
-      Some changes did not sync with <span class="account">{sync.account}</span>. Disconnect deletes those changes.
+      Disconnect <span class="account">{sync.account}</span>?
+      {#if several}
+        Its tasks will get removed from this device but remain in your account.
+      {:else}
+        Your tasks remain on this device but no longer sync.
+      {/if}
     </p>
     <div class="actions">
-      <button class="action" disabled={answering} onclick={() => leave(true)}>Disconnect</button>
-      <button class="action quiet" disabled={answering} onclick={() => (unsynced = false)}>Cancel</button>
+      <button class="action" onclick={leave}>Disconnect</button>
+      <button class="action quiet" onclick={stay}>Cancel</button>
+    </div>
+  {:else if leaving === 'sync'}
+    <p>Waiting to finish syncing latest task changes before disconnecting.</p>
+    <div class="actions">
+      <button class="action quiet" onclick={stay}>Cancel</button>
+    </div>
+  {:else if leaving === 'held'}
+    <p>
+      Cannot disconnect <span class="account">{sync.account}</span> yet. Some changes did not sync and disconnect
+      would delete them.
+    </p>
+    <div class="actions">
+      <button class="action" disabled={answering} onclick={leave}>Try again</button>
+      <button class="action quiet" disabled={answering} onclick={stay}>Cancel</button>
+    </div>
+    <!-- Why they did not: Cancel goes back to where a sign-in can be done again -->
+    {#if sync.needsSignIn}
+      <p class="error">Sign in again to sync.</p>
+    {:else if sync.error}
+      <p class="error">{sync.error}</p>
+    {/if}
+    <!-- The way out for an account that can never sync again, e.g. a server that is gone.
+         Only here, after the question and a sync that failed, so not by a slip -->
+    <div class="actions">
+      <button class="action quiet" disabled={answering} onclick={() => answer(leaveWithout)}
+        >Disconnect and delete changes</button
+      >
     </div>
   {:else if adding}
     <p class="adding">New WebDAV account</p>
@@ -108,9 +161,17 @@
     </div>
     <div id="sync-option" role="tabpanel">
       {#if shown === 'drive'}
-        <DriveTab showError={errorIn === 'drive'} ontry={() => (tried = 'drive')} ondisconnect={leave} />
+        <DriveTab
+          showError={errorIn === 'drive'}
+          ontry={() => (tried = 'drive')}
+          ondisconnect={() => (leaving = 'ask')}
+        />
       {:else if shown === 'webdav'}
-        <WebDavTab showError={errorIn === 'webdav'} ontry={() => (tried = 'webdav')} ondisconnect={leave} />
+        <WebDavTab
+          showError={errorIn === 'webdav'}
+          ontry={() => (tried = 'webdav')}
+          ondisconnect={() => (leaving = 'ask')}
+        />
       {:else}
         <ManualTab />
       {/if}

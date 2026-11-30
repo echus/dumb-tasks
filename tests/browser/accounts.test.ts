@@ -9,6 +9,14 @@ const [apache, nextcloud] = servers;
 const openMenu = (page: Page) => page.getByRole('button', { name: /^Sync/ }).click();
 const task = (page: Page, text: string) => page.getByRole('button', { name: `Edit ${text}` });
 
+/** Disconnects the open account from the open menu, and says yes to the question. */
+async function disconnect(page: Page, server: typeof apache) {
+  const button = page.getByRole('button', { name: 'Disconnect', exact: true });
+  await button.click();
+  await expect(page.getByText(`Disconnect ${account(server)}?`)).toBeVisible();
+  await button.click();
+}
+
 /** Adds a task to Today, and waits for the device to write it to its server. */
 async function addTask(page: Page, text: string) {
   const upload = uploaded(page, text);
@@ -74,7 +82,7 @@ test('keeps two accounts apart, each with its own server', async ({ browser }) =
 
   // Disconnected: it goes from this device, and the first is back and the only one
   await openMenu(page);
-  await page.getByRole('button', { name: 'Disconnect' }).click();
+  await disconnect(page, nextcloud);
   await expect(menu).toBeHidden();
   await expect(task(page, 'Call the plumber')).toBeVisible();
   await expect(task(page, 'Water the plants')).toHaveCount(0);
@@ -102,7 +110,7 @@ test('asks before it takes the tasks of one account to another, and can discard 
 
   // The only account, disconnected: its tasks stay on the device
   await openMenu(page);
-  await page.getByRole('button', { name: 'Disconnect' }).click();
+  await disconnect(page, apache);
   await expect(task(page, 'Call the plumber')).toBeVisible();
 
   await page.getByRole('button', { name: 'Connect WebDAV' }).click();
@@ -118,4 +126,35 @@ test('asks before it takes the tasks of one account to another, and can discard 
   // Nothing of them reached the new account
   const phone = await connectedDevice(browser, nextcloud);
   await expect(task(phone, 'Call the plumber')).toHaveCount(0);
+});
+
+test('holds back a disconnect while a change has not synced, and can go ahead without it', async ({ browser }) => {
+  const page = await connectedDevice(browser, apache);
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Add WebDAV account' }).click();
+  await fillIn(page, nextcloud);
+  const menu = page.getByRole('dialog', { name: 'Sync and backup' });
+  await expect(menu).toBeHidden();
+  await openMenu(page);
+  await expect(page.getByText('Synced just now')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // The server goes away, and a task is written that it never gets
+  await page.route(`${nextcloud.url}**`, (route) => route.abort());
+  const newTask = page.getByLabel('New task in Today');
+  await newTask.fill('Water the plants');
+  await newTask.press('Enter');
+  await expect(task(page, 'Water the plants')).toBeVisible();
+
+  await openMenu(page);
+  await disconnect(page, nextcloud);
+  await expect(page.getByText(`Cannot disconnect ${account(nextcloud)} yet.`)).toBeVisible();
+  await expect(task(page, 'Water the plants')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Disconnect and delete changes' }).click();
+  await expect(menu).toBeHidden();
+  await expect(task(page, 'Water the plants')).toHaveCount(0);
+  await openMenu(page);
+  await expect(page.getByText(account(apache))).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Connected accounts' })).toHaveCount(0);
 });

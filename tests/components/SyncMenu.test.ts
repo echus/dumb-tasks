@@ -101,6 +101,7 @@ describe('the WebDAV option', () => {
     expect(target.querySelector('form')).toBeNull();
 
     click('Disconnect');
+    click('Disconnect'); // yes
     await shows('Connect WebDAV');
     click('Connect WebDAV');
     expect([...target.querySelectorAll('input:not([type=file])')].map((i) => (i as HTMLInputElement).value)).toEqual([
@@ -191,6 +192,95 @@ describe('the Google Drive option', () => {
     click('Sign in again');
     await shows('Synced just now');
     expect(google.signIns).toEqual([undefined, 'me@example.com']);
+  });
+});
+
+describe('a disconnect', () => {
+  /** A connected menu, and a task the server does not have: it now fails every request. */
+  async function withUnsyncedTask(): Promise<Tab> {
+    const tab = await openMenu();
+    await tab.connectWebDav(dav.root, dav.username, dav.password);
+    await shows('Synced just now');
+    dav.failWith = 500;
+    const { addTask } = await import('$lib/tasks/tasks'); // this tab's
+    await addTask('buy milk');
+    await tab.syncNow();
+    return tab;
+  }
+
+  it('asks first, and Cancel leaves the account connected', async () => {
+    const tab = await openMenu();
+    await tab.connectWebDav(dav.root, dav.username, dav.password);
+    await shows('Synced just now');
+
+    click('Disconnect');
+    expect(text()).toContain(
+      'Disconnect me on cloud.example.com? Your tasks remain on this device but no longer sync.',
+    );
+    click('Cancel');
+    expect(hasButton('Sync now')).toBe(true);
+    expect(tab.sync.service).toBe('webdav');
+  });
+
+  it('syncs the last changes first, and says so', async () => {
+    const tab = await openMenu();
+    await tab.connectWebDav(dav.root, dav.username, dav.password);
+    await shows('Synced just now');
+
+    const { arrived, release } = dav.gate.hold();
+    click('Disconnect');
+    click('Disconnect');
+    await arrived;
+    expect(text()).toContain('Waiting to finish syncing latest task changes before disconnecting.');
+    expect(tab.sync.service).toBe('webdav');
+    release();
+    await shows('Connect WebDAV');
+    expect(tab.sync.service).toBeNull();
+  });
+
+  it('can be cancelled while it syncs', async () => {
+    const tab = await openMenu();
+    await tab.connectWebDav(dav.root, dav.username, dav.password);
+    await shows('Synced just now');
+
+    const { arrived, release } = dav.gate.hold();
+    click('Disconnect');
+    click('Disconnect');
+    await arrived;
+    click('Cancel');
+    release();
+    await tab.syncNow();
+    expect(tab.sync.service).toBe('webdav');
+    expect(hasButton('Sync now')).toBe(true);
+  });
+
+  it('goes ahead for the only account when a change did not sync: its tasks stay on the device', async () => {
+    const tab = await withUnsyncedTask();
+    click('Disconnect');
+    click('Disconnect');
+    await shows('Connect WebDAV');
+    expect(tab.sync.service).toBeNull();
+  });
+
+  it('is held back for one of several accounts until every change has synced, and says why', async () => {
+    const tab = await withUnsyncedTask();
+    const { accounts } = await import('$lib/accounts.svelte'); // this tab's
+    accounts.all.push({ id: 'other', label: 'someone@example.com', identity: 'drive someone@example.com' });
+    flushSync();
+
+    click('Disconnect');
+    expect(text()).toContain(
+      'Disconnect me on cloud.example.com? Its tasks will get removed from this device but remain in your account.',
+    );
+    click('Disconnect');
+    await shows('Cannot disconnect me on cloud.example.com yet. Some changes did not sync and disconnect would delete them.');
+    expect(text()).toContain('The WebDAV server sent error 500.');
+    expect(hasButton('Try again')).toBe(true);
+    expect(hasButton('Disconnect and delete changes')).toBe(true); // for an account that can never sync again
+    expect(tab.sync.service).toBe('webdav');
+
+    click('Cancel');
+    expect(hasButton('Sync now')).toBe(true);
   });
 });
 
