@@ -127,8 +127,8 @@
     <div class="intro" in:slide={{ duration: REVEAL }}>
       <div in:fade={{ duration: REVEAL }}>
         <p>
-          Dumb Tasks is a simple local-first task list. Tasks stay on your device, or sync through
-          {sync.driveAvailable ? 'Google Drive or ' : ''}your WebDAV server.
+          Dumb Tasks is a simple local-first task list. Tasks stay on your device, or you can sync
+          them with {sync.driveAvailable ? 'Google Drive or ' : ''}WebDAV.
         </p>
         <!-- How to install it, while the app is new: afterwards it's in the sync menu -->
         <InstallPill />
