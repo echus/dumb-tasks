@@ -93,8 +93,10 @@
   }
 
   /* The accounts are grey pills, one above the other, so they stand out from the rest of the
-     menu. The open one is in ink with a tick beside it, in line with the add row's plus: it
-     is not raised, as there is nothing to press */
+     menu: a lighter grey than the switch's track above (app.css), so they don't read as
+     another one. The open one is in ink with a tick beside it, in line with the add row's
+     plus: it is not raised, as there is nothing to press. The others are a fainter grey than
+     the menu's text, so the open one is plain to see */
   .accounts {
     display: grid;
     grid-template-columns: minmax(0, 1fr); /* a long name is cut short, not the panel made wider */
@@ -118,8 +120,8 @@
     padding: 5px 12px;
     border: none;
     border-radius: 999px;
-    background: var(--fill-quiet);
-    color: var(--muted);
+    background: color-mix(in srgb, var(--fill-quiet) 55%, transparent);
+    color: color-mix(in srgb, var(--muted) 70%, transparent);
     font: inherit;
     font-size: 0.85rem;
     text-align: left;
