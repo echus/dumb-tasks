@@ -33,8 +33,9 @@ test('keeps two accounts apart, each with its own server', async ({ browser }) =
   await fillIn(page, nextcloud);
   const switcher = page.getByRole('list', { name: 'Connected accounts' });
   const row = (server: typeof apache) => switcher.getByRole('button', { name: account(server), exact: true });
+  const open = switcher.locator('[aria-current]'); // not a button: there is nothing to switch to
   await expect(row(apache)).toBeVisible();
-  await expect(row(nextcloud)).toHaveAttribute('aria-current', 'true');
+  await expect(open).toHaveText(account(nextcloud));
   await expect(page.getByText('Synced just now')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(task(page, 'Call the plumber')).toHaveCount(0);
@@ -45,7 +46,7 @@ test('keeps two accounts apart, each with its own server', async ({ browser }) =
   await row(apache).click();
   await expect(task(page, 'Call the plumber')).toBeVisible();
   await expect(task(page, 'Water the plants')).toHaveCount(0);
-  await expect(row(apache)).toHaveAttribute('aria-current', 'true');
+  await expect(open).toHaveText(account(apache));
 
   // The tab's account stays open over a reload
   await row(nextcloud).click();

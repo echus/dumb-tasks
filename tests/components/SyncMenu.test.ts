@@ -243,7 +243,7 @@ describe('the sync section', () => {
     accounts.all.push({ id: 'other', label: 'someone@example.com', identity: 'drive someone@example.com' });
     flushSync();
     expect(text()).toContain('Connected accounts');
-    expect(hasButton('me on cloud.example.com')).toBe(true); // the open one too
+    expect(target.querySelector('[aria-current]')?.textContent).toBe('me on cloud.example.com'); // the open one too
     expect(hasButton('someone@example.com')).toBe(true);
     expect(hasButton('Add WebDAV account')).toBe(true);
 

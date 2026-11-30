@@ -43,15 +43,15 @@
     <ul class="accounts" aria-labelledby="accounts-title">
       {#each accounts.all as account (account.id)}
         <li>
-          <button
-            class="pill"
-            aria-current={account.id === accounts.open ? 'true' : undefined}
-            onclick={() => switchTo(account.id)}
-          >
-            {#if account.id === accounts.open}<Icon svg={ui.check} size={12} />{/if}
+          <!-- The open one is not a button: there is nothing to switch to -->
+          {#if account.id === accounts.open}
+            <span class="mark"><Icon svg={ui.check} size={12} /></span>
+            <span class="account" aria-current="true">{account.label || 'Not connected'}</span>
+          {:else}
+            <span class="mark"></span>
             <!-- No label: a tab on an older version disconnected it -->
-            <span class="name">{account.label || 'Not connected'}</span>
-          </button>
+            <button class="account" onclick={() => switchTo(account.id)}>{account.label || 'Not connected'}</button>
+          {/if}
         </li>
       {/each}
     </ul>
@@ -92,26 +92,29 @@
     font-weight: 500;
   }
 
-  /* The accounts are pills, so they stand apart from the rest of the menu: grey like the
-     switch's track (app.css), and the open one raised like its chosen option, with a tick.
-     Each as wide as its name, side by side where two fit */
+  /* The accounts are grey pills, one above the other, so they stand out from the rest of the
+     menu. The open one is in ink with a tick beside it, in line with the add row's plus: it
+     is not raised, as there is nothing to press */
   .accounts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 0 8px 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr); /* a long name is cut short, not the panel made wider */
+    gap: 4px;
+    margin: 0 8px 8px;
   }
 
   .accounts li {
-    min-width: 0; /* a long name is cut short, not the panel made wider */
-    max-width: 100%;
-  }
-
-  .pill {
     display: flex;
     align-items: center;
-    gap: 5px;
-    max-width: 100%;
+    gap: 6px;
+  }
+
+  .accounts .mark {
+    display: grid;
+    color: var(--text);
+  }
+
+  .account {
+    min-width: 0;
     padding: 5px 12px;
     border: none;
     border-radius: 999px;
@@ -119,24 +122,19 @@
     color: var(--muted);
     font: inherit;
     font-size: 0.85rem;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .account[aria-current],
+  button.account:hover {
+    color: var(--text);
+  }
+
+  button.account {
     cursor: pointer;
-  }
-
-  .pill:hover {
-    color: var(--text);
-  }
-
-  .pill[aria-current] {
-    background: var(--raised);
-    box-shadow:
-      0 0 0 1px var(--glow-ring),
-      0 1px 2px rgb(0 0 0 / 0.15);
-    color: var(--text);
-    font-weight: 500;
-  }
-
-  .pill :global(svg) {
-    flex: none;
   }
 
   /* The row that adds an account: as wide as the panel, with a plus in front */
