@@ -29,8 +29,8 @@
   <!-- The add row below adds one (AccountSwitcher). A disconnect of one of several accounts
        takes its tasks off the device, so then it is no way to sync them elsewhere -->
   <p>
-    An added Google account has its own task list.
-    {#if accounts.all.length === 1}To sync these tasks with Google Drive, disconnect WebDAV first.{/if}
+    Add a Google account with its own task list.
+    {#if accounts.all.length === 1}To sync the current list with Google Drive, disconnect WebDAV first.{/if}
   </p>
 {:else}
   <p>Sync your tasks with Google Drive to see them across all your devices.</p>

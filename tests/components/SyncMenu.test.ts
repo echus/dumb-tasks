@@ -222,7 +222,7 @@ describe('the sync section', () => {
     await shows('Synced just now');
     click('GDrive');
     expect(text()).toContain(
-      'An added Google account has its own task list. To sync these tasks with Google Drive, disconnect WebDAV first.',
+      'Add a Google account with its own task list. To sync the current list with Google Drive, disconnect WebDAV first.',
     );
     expect(hasButton('Add Google account')).toBe(true);
 
@@ -230,7 +230,7 @@ describe('the sync section', () => {
     const { accounts } = await import('$lib/accounts.svelte'); // this tab's
     accounts.all.push({ id: 'other', label: 'someone@example.com', identity: 'drive someone@example.com' });
     flushSync();
-    expect(text()).toContain('An added Google account has its own task list.');
+    expect(text()).toContain('Add a Google account with its own task list.');
     expect(text()).not.toContain('disconnect WebDAV first');
   });
 

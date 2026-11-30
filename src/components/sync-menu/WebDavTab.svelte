@@ -85,8 +85,8 @@
   <!-- The add row below adds one (AccountSwitcher). A disconnect of one of several accounts
        takes its tasks off the device, so then it is no way to sync them elsewhere -->
   <p>
-    An added WebDAV account has its own task list.
-    {#if accounts.all.length === 1}To sync these tasks with WebDAV, disconnect Google Drive first.{/if}
+    Add a WebDAV account with its own task list.
+    {#if accounts.all.length === 1}To sync the current list with WebDAV, disconnect Google Drive first.{/if}
   </p>
 {:else if adding || formOpen}
   <form onsubmit={submit}>
