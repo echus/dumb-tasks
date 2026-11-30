@@ -1,7 +1,7 @@
 <script lang="ts">
   import Status from './Status.svelte';
   import SyncNowButton from './SyncNowButton.svelte';
-  import { addWebDavAccount } from '$lib/accounts.svelte';
+  import { accounts, addWebDavAccount } from '$lib/accounts.svelte';
   import { connectWebDav, reconnectWebDav, sync } from '$lib/sync/sync.svelte';
 
   // The WebDAV option of the sync section
@@ -82,8 +82,12 @@
     </div>
   {/if}
 {:else if !adding && sync.service === 'drive'}
-  <!-- The add row below adds one (AccountSwitcher) -->
-  <p>These tasks sync with Google Drive. Add a WebDAV account to keep other tasks on your server.</p>
+  <!-- The add row below adds one (AccountSwitcher). A disconnect of one of several accounts
+       takes its tasks off the device, so then it is no way to sync them elsewhere -->
+  <p>
+    An added WebDAV account has its own task list.
+    {#if accounts.all.length === 1}To sync these tasks with WebDAV, disconnect Google Drive first.{/if}
+  </p>
 {:else if adding || formOpen}
   <form onsubmit={submit}>
     <label>

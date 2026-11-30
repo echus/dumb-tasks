@@ -214,4 +214,23 @@ describe('the sync section', () => {
     await shows('Synced just now'); // the first sync done, so it does not run into the next test
     expect(chosen()).toBe('WebDAV');
   });
+
+  it('says on the other service how to sync with it: an account of its own, or a disconnect first', async () => {
+    google.clientId = 'client-id';
+    const tab = await openMenu();
+    await tab.connectWebDav(dav.root, dav.username, dav.password);
+    await shows('Synced just now');
+    click('GDrive');
+    expect(text()).toContain(
+      'An added Google account has its own task list. To sync these tasks with Google Drive, disconnect WebDAV first.',
+    );
+    expect(hasButton('Add Google account')).toBe(true);
+
+    // One of several accounts: a disconnect takes its tasks off the device
+    const { accounts } = await import('$lib/accounts.svelte'); // this tab's
+    accounts.all.push({ id: 'other', label: 'someone@example.com', identity: 'drive someone@example.com' });
+    flushSync();
+    expect(text()).toContain('An added Google account has its own task list.');
+    expect(text()).not.toContain('disconnect WebDAV first');
+  });
 });
