@@ -139,6 +139,8 @@ worker/index.ts                sign-in Worker
 - Undo - writes a new edit so it syncs like any other change
 - Backup restore - same merge and never deletes
 - First sync - drops demo tasks that no file has
+- While a first sync runs - the lists say "Loading tasks" and hide untouched demo tasks. Other
+  tasks and the add row stay
 - Unreadable file - skipped and the sync menu says so
 
 ### When sync runs

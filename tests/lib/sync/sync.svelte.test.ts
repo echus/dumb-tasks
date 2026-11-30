@@ -112,6 +112,55 @@ describe('a local edit', () => {
   });
 });
 
+describe('the first sync with an account', () => {
+  /** Connects, and holds the server's replies once it has let the check before the connect through. */
+  async function connectUpToFirstSync(tab: Tab) {
+    const check = dav.gate.hold();
+    const connecting = tab.connectWebDav(dav.root, dav.username, dav.password);
+    await check.arrived;
+    check.release();
+    const first = dav.gate.hold();
+    await first.arrived;
+    return { connecting, release: first.release };
+  }
+
+  it('shows as the first one until the tasks of the account are here, and later syncs do not', async () => {
+    const tab = await openTab();
+    const { connecting, release } = await connectUpToFirstSync(tab);
+    expect(tab.sync).toMatchObject({ service: 'webdav', syncing: true, firstSync: true });
+    release();
+    await connecting;
+    expect(tab.sync).toMatchObject({ syncing: false, firstSync: false, error: '' });
+
+    const later = dav.gate.hold();
+    const syncing = tab.syncNow();
+    await later.arrived;
+    expect(tab.sync).toMatchObject({ syncing: true, firstSync: false });
+    later.release();
+    await syncing;
+  });
+
+  it('does not show as the first one again in a new try after it failed', async () => {
+    const tab = await openTab();
+    const { connecting, release } = await connectUpToFirstSync(tab);
+    dav.failWith = 500;
+    release();
+    await connecting;
+    expect(tab.sync.error).not.toBe('');
+    expect(tab.sync).toMatchObject({ syncing: false, firstSync: false, lastSyncedAt: null });
+
+    dav.failWith = null;
+    const again = dav.gate.hold();
+    const syncing = tab.syncNow();
+    await again.arrived;
+    expect(tab.sync).toMatchObject({ syncing: true, firstSync: false });
+    again.release();
+    await syncing;
+    expect(tab.sync.error).toBe('');
+    expect(tab.sync.lastSyncedAt).not.toBeNull();
+  });
+});
+
 describe('a sync of another database', () => {
   const SECOND = 'dumb-tasks-second';
   const onOther = (text: string) => [...other.files.values()].some((f) => f.content.includes(text));

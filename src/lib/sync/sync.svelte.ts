@@ -59,6 +59,9 @@ export function createSync(db: Database, { taken }: SyncOptions = {}) {
     // A connect waits for an answer: the tasks here are from another account (`from`)
     question: null as { from: string; account: string } | null,
     syncing: false,
+    // The first sync with the account runs: its tasks are not here yet. Not a new try after one
+    // that failed, so the lists don't go back to loading each minute
+    firstSync: false,
     changesWaiting: false, // an edit waits for the next sync to start
     needsSignIn: false, // the service signed this device out: signing in again fixes it
     needsUpdate: false, // a device synced from a newer version: a reload fixes it
@@ -196,6 +199,7 @@ export function createSync(db: Database, { taken }: SyncOptions = {}) {
     const current = settings;
     if (!current) return;
     state.syncing = true;
+    state.firstSync = current.lastSyncedAt === null && !state.error && !state.needsSignIn;
     try {
       const started = new Date();
       lastStart = started.getTime();
@@ -239,6 +243,7 @@ export function createSync(db: Database, { taken }: SyncOptions = {}) {
       } else state.error = (e as Error).message;
     } finally {
       state.syncing = false;
+      state.firstSync = false;
       show();
     }
   }

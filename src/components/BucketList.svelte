@@ -14,12 +14,13 @@
     active: boolean; // the selected tab, when buckets are shown as tabs
     autofocus: boolean; // its add row takes focus on open
     loading: boolean; // the tasks aren't read yet
+    syncing: boolean; // the first sync with an account runs: its tasks aren't here yet
     retrying: boolean; // and reading them failed once: it goes on, so say it's still at it
     tasks: Task[];
     done: Task[]; // done today, newest first
   }
 
-  let { bucket, active, autofocus, loading, retrying, tasks, done }: Props = $props();
+  let { bucket, active, autofocus, loading, syncing, retrying, tasks, done }: Props = $props();
 
   // "Loading tasks" only once the wait is long enough to notice: read from this device, the
   // tasks are usually there at once, and the message would just flash up
@@ -32,8 +33,11 @@
     return () => clearTimeout(timer);
   });
 
+  // A first sync asks the service, which takes long enough: its message shows at once
+  const waiting = $derived((loading && slow) || syncing);
+
   // Just the add row: nothing under it to scroll past
-  const empty = $derived(!tasks.length && !done.length && !(loading && slow));
+  const empty = $derived(!tasks.length && !done.length && !waiting);
 </script>
 
 <section
@@ -49,8 +53,8 @@
       <!-- New tasks land at the top of a list, so the row to write one sits there -->
       <AddTask {bucket} {autofocus} alone={empty} disabled={loading} />
       <div class="rows">
-        {#if loading && slow}
-          <p class="loading"><span class="spinner" aria-hidden="true"></span>{retrying ? 'Trying again...' : 'Loading tasks...'}</p>
+        {#if waiting}
+          <p class="loading"><span class="spinner" aria-hidden="true"></span>{loading && retrying ? 'Trying again...' : 'Loading tasks...'}</p>
         {/if}
         <ul>
           {#each tasks as task, i (task.id)}

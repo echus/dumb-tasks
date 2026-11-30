@@ -12,7 +12,7 @@
   import Unreadable from './components/Unreadable.svelte';
   import { shortcutBucket } from '$lib/startup';
   import { sync } from '$lib/sync/sync.svelte';
-  import { isDemoTask } from '$lib/tasks/demo-tasks';
+  import { isDemoTask, isUneditedDemo } from '$lib/tasks/demo-tasks';
   import { stored } from '$lib/tasks/stored.svelte';
   import { byCompletion, byPosition, doneToday, isActive } from '$lib/tasks/tasks';
   import { BUCKETS, type Bucket, type Task } from '$lib/types';
@@ -24,16 +24,21 @@
   // The database can't be used: only the header shows, over a message
   const stopped = $derived(Boolean(stored.error) || stored.outdated);
 
+  // The first sync with an account drops the untouched demo tasks for the account's own (see
+  // startFrom). While it runs the lists say the tasks are loading and leave those demos out, so
+  // they don't look like the account's. Tasks written here stay, and so does the add row
+  const shown = $derived(sync.firstSync ? tasks?.filter((t) => !isUneditedDemo(t)) : tasks);
+
   const grouped = $derived.by(() => {
     const out = Object.fromEntries(BUCKETS.map((b) => [b, [] as Task[]])) as Record<Bucket, Task[]>;
-    for (const t of (tasks ?? []).filter(isActive)) out[t.bucket].push(t);
+    for (const t of (shown ?? []).filter(isActive)) out[t.bucket].push(t);
     for (const b of BUCKETS) out[b].sort(byPosition);
     return out;
   });
 
   const done = $derived.by(() => {
     const out = Object.fromEntries(BUCKETS.map((b) => [b, [] as Task[]])) as Record<Bucket, Task[]>;
-    for (const t of (tasks ?? []).filter((t) => doneToday(t, clock.now))) out[t.bucket].push(t);
+    for (const t of (shown ?? []).filter((t) => doneToday(t, clock.now))) out[t.bucket].push(t);
     for (const b of BUCKETS) out[b].sort(byCompletion);
     return out;
   });
@@ -155,6 +160,7 @@
         active={activeTab === bucket}
         autofocus={bucket === (shortcut ?? 'today')}
         loading={tasks === undefined}
+        syncing={sync.firstSync}
         retrying={stored.retrying}
         tasks={grouped[bucket]}
         done={done[bucket]}
