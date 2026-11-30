@@ -99,6 +99,8 @@ src/lib/startup.ts   persistent storage request
 - `settings` table - does not sync. Holds device settings such as the sync account
 - Persistent storage is requested on first run - Android can clear the data otherwise
 - The lists show "Loading tasks..." until the first read and "Trying again..." after a failed try
+- The app draws once the first read is in or after 300 ms - a reload then shows the tasks with
+  the page and not after it
 - A database that fails to open or does not answer is opened again. If it still fails a message with a Reload button shows in place of the lists - empty lists would look like lost tasks
 - A hidden page does not read the tasks and reads them again when it shows - Chrome on Android can freeze a hidden page in the middle of a read and then every other tab waits for the database
 
@@ -221,6 +223,8 @@ time and tasks do not move between accounts.
 - A new device starts with the `dumb-tasks` database. An added account gets `dumb-tasks-<id>`
   and starts with no tasks
 - The sync menu lists the accounts under "Connected accounts" once there is more than one
+- The sync menu closes when another account opens - after a switch, an added account or a
+  disconnect of one of several accounts
 - The add row shows only when the open account is connected. It adds an account of the
   service whose option shows - Google sign-in opens from that click and WebDAV shows its form.
   The Manual option has no add row

@@ -3,6 +3,7 @@
   import SyncNowButton from './SyncNowButton.svelte';
   import { accounts, addWebDavAccount } from '$lib/accounts.svelte';
   import { connectWebDav, reconnectWebDav, sync } from '$lib/sync/sync.svelte';
+  import { menu } from '$lib/ui/state.svelte';
 
   // The WebDAV option of the sync section
 
@@ -30,9 +31,15 @@
     checking = true;
     try {
       if (adding) {
-        // Added: the new account opens, and this form goes with the account that was open
+        // Added: the new account opens, and this form and the menu go with the account that
+        // was open
         addError = '';
-        await addWebDavAccount(fields.url, fields.username, fields.password).catch((e) => (addError = e.message));
+        try {
+          await addWebDavAccount(fields.url, fields.username, fields.password);
+          menu.open = null;
+        } catch (e) {
+          addError = (e as Error).message;
+        }
         return;
       }
       ontry?.();

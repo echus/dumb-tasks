@@ -7,6 +7,7 @@
   import { accounts, disconnectAccount, discardTasks } from '$lib/accounts.svelte';
   import { cancel, merge, sync } from '$lib/sync/sync.svelte';
   import * as ui from '$lib/ui/icons';
+  import { menu } from '$lib/ui/state.svelte';
 
   // One section for the ways to keep tasks safe: a pill for each, as only one sync service
   // can be on at a time. It opens on the connected service, else on Drive where there is
@@ -58,7 +59,13 @@
   // every change made here
   let unsynced = $state(false);
 
-  const leave = (lose = false) => answer(async () => (unsynced = !(await disconnectAccount(lose))));
+  const leave = (lose = false) =>
+    answer(async () => {
+      const several = accounts.all.length > 1;
+      unsynced = !(await disconnectAccount(lose));
+      // One of several went from the device: another is open, and its tasks are what to look at
+      if (several && !unsynced) menu.open = null;
+    });
 
   // The add row adds an account of the service whose option shows, so there is none with
   // Manual. Only once the open account is connected: before that, connecting is the next step

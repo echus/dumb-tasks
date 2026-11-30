@@ -31,6 +31,11 @@ test('keeps two accounts apart, each with its own server', async ({ browser }) =
   await openMenu(page);
   await page.getByRole('button', { name: 'Add WebDAV account' }).click();
   await fillIn(page, nextcloud);
+  // The menu closes once another account opens: its tasks are what to look at
+  const menu = page.getByRole('dialog', { name: 'Sync and backup' });
+  await expect(menu).toBeHidden();
+  await expect(task(page, 'Call the plumber')).toHaveCount(0);
+  await openMenu(page);
   const switcher = page.getByRole('list', { name: 'Connected accounts' });
   const row = (server: typeof apache) => switcher.getByRole('button', { name: account(server), exact: true });
   const open = switcher.locator('[aria-current]'); // not a button: there is nothing to switch to
@@ -38,14 +43,15 @@ test('keeps two accounts apart, each with its own server', async ({ browser }) =
   await expect(open).toHaveText(account(nextcloud));
   await expect(page.getByText('Synced just now')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(task(page, 'Call the plumber')).toHaveCount(0);
   await addTask(page, 'Water the plants');
 
   // Back to the first, with no reload: its own task, and its own server
   await openMenu(page);
   await row(apache).click();
+  await expect(menu).toBeHidden();
   await expect(task(page, 'Call the plumber')).toBeVisible();
   await expect(task(page, 'Water the plants')).toHaveCount(0);
+  await openMenu(page);
   await expect(open).toHaveText(account(apache));
 
   // The tab's account stays open over a reload
@@ -58,11 +64,12 @@ test('keeps two accounts apart, each with its own server', async ({ browser }) =
   // Disconnected: it goes from this device, and the first is back and the only one
   await openMenu(page);
   await page.getByRole('button', { name: 'Disconnect' }).click();
-  await expect(row(nextcloud)).toHaveCount(0);
-  await expect(switcher).toHaveCount(0); // no list for one account
+  await expect(menu).toBeHidden();
   await expect(task(page, 'Call the plumber')).toBeVisible();
   await expect(task(page, 'Water the plants')).toHaveCount(0);
+  await openMenu(page);
   await expect(page.getByText(account(apache))).toBeVisible();
+  await expect(switcher).toHaveCount(0); // no list for one account
 
   // Its tasks are still on its server, for a device that connects to it
   const phone = await connectedDevice(browser, nextcloud);

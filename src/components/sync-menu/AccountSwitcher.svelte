@@ -2,6 +2,7 @@
   import Icon from '../Icon.svelte';
   import { accounts, addDriveAccount, switchTo } from '$lib/accounts.svelte';
   import * as ui from '$lib/ui/icons';
+  import { menu } from '$lib/ui/state.svelte';
 
   // Under the sync section. The accounts on this device, once there is more than one: a click
   // opens an account, with no reload. Then a row that adds an account: Google's sign-in opens
@@ -23,11 +24,18 @@
     adding = true;
     try {
       await addDriveAccount();
+      menu.open = null; // the new account's tasks show now
     } catch (e) {
       error = (e as Error).message;
     } finally {
       adding = false;
     }
+  }
+
+  /** Opens another account, and closes the menu: its tasks are what to look at now. */
+  function open(id: string) {
+    menu.open = null;
+    switchTo(id);
   }
 
   // Another account opened: what went wrong was about the one before
@@ -50,7 +58,7 @@
           {:else}
             <span class="mark"></span>
             <!-- No label: a tab on an older version disconnected it -->
-            <button class="account" onclick={() => switchTo(account.id)}>{account.label || 'Not connected'}</button>
+            <button class="account" onclick={() => open(account.id)}>{account.label || 'Not connected'}</button>
           {/if}
         </li>
       {/each}
