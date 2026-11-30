@@ -33,7 +33,7 @@ test('keeps a task through a reload, and moves it to the done rows once done', a
   await expect(undo).toBeHidden();
 });
 
-test('draws the tasks with the page after a reload, not after it', async ({ page }) => {
+test('draws the tasks and the fonts with the page after a reload, not after it', async ({ page }) => {
   await page.goto('/');
   const newTask = page.getByLabel('New task in Today');
   await newTask.fill('Water the basil');
@@ -47,14 +47,15 @@ test('draws the tasks with the page after a reload, not after it', async ({ page
       const app = document.getElementById('app');
       if (!app?.childElementCount) return;
       observer.disconnect();
-      (window as unknown as { firstDraw: string }).firstDraw = app.textContent ?? '';
+      const fonts = ['400 1em Inter', '500 1em "Inter Display"'].every((font) => document.fonts.check(font));
+      (window as unknown as { firstDraw: object }).firstDraw = { text: app.textContent, fonts };
     }).observe(document, { childList: true, subtree: true });
   });
   await page.reload();
   await expect(task).toBeVisible();
-  expect(await page.evaluate(() => (window as unknown as { firstDraw: string }).firstDraw)).toContain(
-    'Water the basil',
-  );
+  const firstDraw = await page.evaluate(() => (window as unknown as { firstDraw: { text: string; fonts: boolean } }).firstDraw);
+  expect(firstDraw.text).toContain('Water the basil');
+  expect(firstDraw.fonts).toBe(true); // in its own fonts, not the system's until they load
 });
 
 test('undoes from the header and redoes from the app menu', async ({ page }) => {
